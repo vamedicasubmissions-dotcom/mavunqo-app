@@ -1,6 +1,7 @@
 # MAVUNQO — Project Owner Report (`REPORT.md`)
 
 ## 1. Overall Project Status
+- **T-018 verified storefront cleanup:** Production seed storefronts are limited to the three owner-verified businesses: Nelfa López García, Clara Light Spa, and Make It Happen Tours. Eighteen unverified/demo storefronts are omitted from fresh production databases and safely suspended on legacy reseeds; private real-business outreach leads remain available and are labeled as unapproved prospects. All 47 isolated tests pass.
 - **T-017 storefront service imagery:** Every storefront now separates the merchant portrait from the large hero. Heroes depict the service/category instead; Nelfa has massage-and-rehabilitation equipment, while the massage-only listings use a dedicated spa-treatment scene.
 - **T-016 storefront portrait frame:** Reduced the orange portrait outline by half, from 3 px to 1.5 px, for a subtler header treatment.
 - **T-015 storefront header color:** Removed the green tint from storefront hero photos and retained only a neutral, fading contrast layer for readable text.

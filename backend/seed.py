@@ -12,9 +12,40 @@ import os
 from .db import init_db
 from .auth import hash_password
 
-def seed_database(db_path: str):
+VERIFIED_PUBLIC_SEED_BUSINESS_IDS = {
+    "biz_clara_light_spa",
+    "biz_make_it_happen_tours",
+    "biz_nelfa_lopez",
+}
+
+UNVERIFIED_SEED_BUSINESS_IDS = {
+    "biz_batey_barber",
+    "biz_caribbean_ride_rentals",
+    "biz_city_lights",
+    "biz_colmado_tambora",
+    "biz_el_batey_bistro",
+    "biz_klinickey_vet",
+    "biz_legal_cabarete",
+    "biz_legal_puerto_plata",
+    "biz_legal_sosua",
+    "biz_montellano_hardware",
+    "biz_montellano_oasis_massage",
+    "biz_palma_real_events",
+    "biz_playa_alicia_pizza",
+    "biz_sabor_criollo",
+    "biz_sosua_crystal_clean",
+    "biz_super_playero",
+    "biz_taqueria_del_sol",
+    "biz_tropical_waves_boutique",
+}
+
+
+def seed_database(db_path: str, include_unverified_test_fixtures: bool = False):
     conn = init_db(db_path)
     cur = conn.cursor()
+    preexisting_business_ids = {
+        row[0] for row in cur.execute("SELECT id FROM businesses").fetchall()
+    }
 
     # 1. Admin User
     admin_id = "user_admin"
@@ -1423,10 +1454,35 @@ def seed_database(db_path: str):
     for lid, bname, phone, cat, town, cname, rep_id in outreach_starter:
         cur.execute(
             """INSERT OR IGNORE INTO outreach_leads (
-                id, business_name, phone, category, town, contact_name, status, assigned_to
-            ) VALUES (?, ?, ?, ?, ?, ?, 'new', ?)""",
+                id, business_name, phone, category, town, contact_name, status, assigned_to, notes
+            ) VALUES (?, ?, ?, ?, ?, ?, 'new', ?,
+                      'Outreach prospect — not an approved Mavunqo partner or public storefront.')""",
             (lid, bname, phone, cat, town, cname, rep_id),
         )
+
+    if not include_unverified_test_fixtures:
+        legacy_unverified_ids = sorted(
+            UNVERIFIED_SEED_BUSINESS_IDS.intersection(preexisting_business_ids)
+        )
+        fresh_unverified_ids = sorted(
+            UNVERIFIED_SEED_BUSINESS_IDS.difference(preexisting_business_ids)
+        )
+        if legacy_unverified_ids:
+            placeholders = ",".join("?" for _ in legacy_unverified_ids)
+            cur.execute(
+                f"""UPDATE businesses
+                    SET status = 'suspended', requests_enabled = 0,
+                        rejection_reason = 'Unverified promotional/demo listing — outreach prospect only',
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id IN ({placeholders})""",
+                legacy_unverified_ids,
+            )
+        if fresh_unverified_ids:
+            placeholders = ",".join("?" for _ in fresh_unverified_ids)
+            cur.execute(
+                f"DELETE FROM businesses WHERE id IN ({placeholders})",
+                fresh_unverified_ids,
+            )
 
     conn.commit()
     conn.close()

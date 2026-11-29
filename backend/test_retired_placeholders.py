@@ -25,14 +25,13 @@ class TestRetiredPlaceholders(unittest.TestCase):
                     "SELECT id FROM businesses WHERE id IN (?, ?)", RETIRED_IDS
                 ).fetchall()
                 montellano = conn.execute(
-                    "SELECT status, requests_enabled FROM businesses WHERE id = ?",
+                    "SELECT id FROM businesses WHERE id = ?",
                     ("biz_montellano_oasis_massage",),
                 ).fetchone()
             finally:
                 conn.close()
             self.assertEqual(rows, [])
-            self.assertIsNotNone(montellano)
-            self.assertEqual((montellano["status"], montellano["requests_enabled"]), ("approved", 1))
+            self.assertIsNone(montellano)
 
     def test_reseed_deactivates_legacy_rows_without_deleting_history(self):
         with tempfile.TemporaryDirectory() as temp_dir:

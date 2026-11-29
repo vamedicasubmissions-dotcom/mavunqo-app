@@ -79,7 +79,7 @@ class TestPhase2MerchantRequests(unittest.TestCase):
         _server.wa_service.db_path = cls.db_path
         _server.wa_bot.db_path = cls.db_path
         _server.security_monitor.db_path = cls.db_path
-        seed_database(cls.db_path)
+        seed_database(cls.db_path, include_unverified_test_fixtures=True)
 
     @classmethod
     def tearDownClass(cls):

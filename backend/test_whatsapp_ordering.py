@@ -38,7 +38,7 @@ class TestWhatsAppOrderingSystem(unittest.TestCase):
     def setUpClass(cls):
         cls.test_db = os.path.join(tempfile.gettempdir(), f"test_mavunqo_wa_{int(time.time())}.db")
         init_db(cls.test_db)
-        seed_database(cls.test_db)
+        seed_database(cls.test_db, include_unverified_test_fixtures=True)
         cls.wa_service = WhatsAppOrderingService(cls.test_db)
         cls.wa_bot = WhatsAppOrderBot(cls.test_db)
 

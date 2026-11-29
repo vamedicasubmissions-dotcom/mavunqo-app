@@ -27,7 +27,7 @@ class TestMavunqoPhase1(unittest.TestCase):
     def setUpClass(cls):
         cls.temp_dir = tempfile.TemporaryDirectory()
         cls.db_path = os.path.join(cls.temp_dir.name, "test_mavunqo.db")
-        seed_database(cls.db_path)
+        seed_database(cls.db_path, include_unverified_test_fixtures=True)
         seed_retired_placeholder_fixtures(cls.db_path)
         cls.service = MavunqoService(cls.db_path)
 
