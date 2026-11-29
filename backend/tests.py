@@ -19,6 +19,7 @@ import json
 from backend.db import init_db
 from backend.seed import seed_database
 from backend.service import MavunqoService
+from backend.test_fixtures import seed_retired_placeholder_fixtures
 from backend.auth import hash_password, verify_password, generate_token, verify_token
 
 class TestMavunqoPhase1(unittest.TestCase):
@@ -27,12 +28,8 @@ class TestMavunqoPhase1(unittest.TestCase):
         cls.temp_dir = tempfile.TemporaryDirectory()
         cls.db_path = os.path.join(cls.temp_dir.name, "test_mavunqo.db")
         seed_database(cls.db_path)
+        seed_retired_placeholder_fixtures(cls.db_path)
         cls.service = MavunqoService(cls.db_path)
-        with cls.service.get_connection() as conn:
-            conn.execute(
-                "UPDATE businesses SET status = 'approved', requests_enabled = 1 WHERE id IN ('biz_sosua_villas', 'biz_caribe_fix')"
-            )
-            conn.commit()
 
     @classmethod
     def tearDownClass(cls):

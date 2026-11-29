@@ -10,6 +10,7 @@ import unittest
 import backend.server as _server
 from backend.server import MavunqoRequestHandler, service, DB_PATH
 from backend.seed import seed_database
+from backend.test_fixtures import seed_retired_placeholder_fixtures
 
 class MockSocket:
     def __init__(self, request_bytes):
@@ -71,11 +72,7 @@ class TestHttpEndpoints(unittest.TestCase):
         _server.wa_bot.db_path = cls.db_path
         _server.security_monitor.db_path = cls.db_path
         seed_database(cls.db_path)
-        with service.get_connection() as conn:
-            conn.execute(
-                "UPDATE businesses SET status = 'approved', requests_enabled = 1 WHERE id IN ('biz_sosua_villas', 'biz_caribe_fix')"
-            )
-            conn.commit()
+        seed_retired_placeholder_fixtures(cls.db_path)
 
     @classmethod
     def tearDownClass(cls):
