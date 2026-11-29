@@ -11,6 +11,7 @@ import backend.server as _server
 from backend.server import MavunqoRequestHandler, service, DB_PATH
 from backend.seed import seed_database
 from backend.test_fixtures import seed_retired_placeholder_fixtures
+from backend.auth import generate_token
 
 class MockSocket:
     def __init__(self, request_bytes):
@@ -111,6 +112,38 @@ class TestHttpEndpoints(unittest.TestCase):
         data = json.loads(body.decode("utf-8"))
         self.assertEqual(data["trading_name"], "Sosúa Ocean View Villa Rentals")
         self.assertEqual(data["website_url"], "https://example-sosua-villas.com")
+
+    def test_admin_security_alerts_requires_admin_and_returns_health_data(self):
+        admin_token = generate_token("user_admin", "admin@mavunqo.com", "admin")
+        status, body = invoke_handler(
+            "GET",
+            "/api/admin/security-alerts",
+            headers={"Authorization": f"Bearer {admin_token}"},
+        )
+        self.assertEqual(status, 200)
+        data = json.loads(body.decode("utf-8"))
+        self.assertIn("recent_audits", data)
+        self.assertIn("exceptional_access", data)
+        self.assertIn("missing_images_count", data)
+        self.assertIn("security_threats", data)
+        self.assertIn("alert_config", data)
+        self.assertIn("server_health", data)
+
+        owner_token = generate_token("user_carlos_villas", "owner@example.test", "owner")
+        unauthorized_headers = [
+            {},
+            {"Authorization": f"Bearer {owner_token}"},
+        ]
+        for headers in unauthorized_headers:
+            with self.subTest(headers=headers):
+                status, body = invoke_handler(
+                    "GET", "/api/admin/security-alerts", headers=headers
+                )
+                self.assertEqual(status, 403)
+                self.assertEqual(
+                    json.loads(body.decode("utf-8"))["error"],
+                    "Forbidden: Admin access only",
+                )
 
     def test_frontend_pages_served(self):
         pages = ["/", "/register", "/login", "/admin", "/dashboard", "/b/caribe-fix-auto"]

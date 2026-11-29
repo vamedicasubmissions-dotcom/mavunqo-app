@@ -202,16 +202,23 @@ class MavunqoRequestHandler(http.server.SimpleHTTPRequestHandler):
             user = self.get_auth_user()
             if not user or user.get("role") != "admin":
                 return self.send_json({"error": "Forbidden: Admin access only"}, 403)
-            with db.get_connection() as conn:
+            conn = service.get_connection()
+            try:
                 audits = [dict(r) for r in conn.execute(
                     "SELECT id, actor_id, action, target_type, target_id, created_at FROM audit_events ORDER BY created_at DESC LIMIT 15"
                 ).fetchall()]
                 exc = [dict(r) for r in conn.execute(
-                    "SELECT id, actor_id, reason, target_type, target_id, created_at FROM exceptional_access_logs ORDER BY created_at DESC LIMIT 10"
+                    """SELECT id, requester_id AS actor_id, reason,
+                              'order' AS target_type, order_id AS target_id,
+                              accessed_at AS created_at
+                       FROM exceptional_access_logs
+                       ORDER BY accessed_at DESC LIMIT 10"""
                 ).fetchall()]
                 missing_imgs = conn.execute(
                     "SELECT COUNT(*) FROM menu_items WHERE image_url IS NULL OR TRIM(image_url) = ''"
                 ).fetchone()[0]
+            finally:
+                conn.close()
             return self.send_json({
                 "recent_audits": audits,
                 "exceptional_access": exc,

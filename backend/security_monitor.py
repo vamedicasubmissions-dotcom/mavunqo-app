@@ -125,18 +125,22 @@ class SecurityMonitor:
         }
 
     def get_recent_security_events(self, limit: int = 25) -> List[Dict]:
+        conn = None
         try:
-            with get_connection(self.db_path) as conn:
-                rows = conn.execute(
-                    """SELECT id, actor_id, action, target_type, target_id, details_json, created_at
-                       FROM audit_events
-                       WHERE target_type = 'security'
-                       ORDER BY created_at DESC LIMIT ?""",
-                    (limit,),
-                ).fetchall()
-                return [dict(r) for r in rows]
+            conn = get_connection(self.db_path)
+            rows = conn.execute(
+                """SELECT id, actor_id, action, target_type, target_id, details_json, created_at
+                   FROM audit_events
+                   WHERE target_type = 'security'
+                   ORDER BY created_at DESC LIMIT ?""",
+                (limit,),
+            ).fetchall()
+            return [dict(r) for r in rows]
         except Exception:
             return []
+        finally:
+            if conn is not None:
+                conn.close()
 
     def _send_email_alert_if_configured(self, action: str, actor_ip: str, target_id: str, detail: str):
         smtp_user = os.environ.get("MAVUNQO_SMTP_USER", "")
