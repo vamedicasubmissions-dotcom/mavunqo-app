@@ -1,6 +1,7 @@
 # MAVUNQO — Project Owner Report (`REPORT.md`)
 
 ## 1. Overall Project Status
+- **T-017 storefront service imagery:** Every storefront now separates the merchant portrait from the large hero. Heroes depict the service/category instead; Nelfa has massage-and-rehabilitation equipment, while the massage-only listings use a dedicated spa-treatment scene.
 - **T-016 storefront portrait frame:** Reduced the orange portrait outline by half, from 3 px to 1.5 px, for a subtler header treatment.
 - **T-015 storefront header color:** Removed the green tint from storefront hero photos and retained only a neutral, fading contrast layer for readable text.
 - **T-014 AI Concierge icon:** Replaced the ambiguous photo avatar and orange ring with a clear teal chat-assistant icon designed for the small header size.

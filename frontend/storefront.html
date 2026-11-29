@@ -839,7 +839,7 @@
       const fallbackHeroPhotos = {
         "tours-activities": "/frontend/uploads/heritage/people_catamaran.jpg",
         "hospitality-tourism": "/frontend/uploads/heritage/colonial_villa_stays.jpg",
-        "massage-wellness": "/frontend/uploads/storefront-heroes/wellness-physical-therapy-hero.webp",
+        "massage-wellness": "/frontend/uploads/storefront-heroes/massage-therapy-hero.webp",
         "health-wellness": "/frontend/uploads/storefront-heroes/wellness-physical-therapy-hero.webp",
         "beauty-personal-care": "/frontend/uploads/storefront-heroes/wellness-physical-therapy-hero.webp",
         "dining-food": "/frontend/uploads/heritage/people_comida_veranda.jpg",
@@ -849,7 +849,13 @@
         "legal-lawyers": "/frontend/uploads/heritage/fortaleza_puerto_plata.jpg",
         "professional-services": "/frontend/uploads/heritage/fortaleza_puerto_plata.jpg"
       };
-      const heroPhoto = b.cover_image_url || fallbackHeroPhotos[b.category_slug] || "/frontend/dr_coast_hero.jpg";
+      const businessHeroPhotos = {
+        "nelfa-lopez-terapia": "/frontend/uploads/storefront-heroes/wellness-physical-therapy-hero.webp",
+        "clara-light-spa": "/frontend/uploads/storefront-heroes/massage-therapy-hero.webp",
+        "montellano-oasis-massage": "/frontend/uploads/storefront-heroes/massage-therapy-hero.webp"
+      };
+      // Keep merchant portraits in the corner only; large heroes always depict the service/category.
+      const heroPhoto = businessHeroPhotos[b.slug] || fallbackHeroPhotos[b.category_slug] || "/frontend/dr_coast_hero.jpg";
       const profilePhoto = b.logo_url || b.cover_image_url || heroPhoto;
       const sfHero = document.getElementById("storefrontHero");
       if (sfHero) {
