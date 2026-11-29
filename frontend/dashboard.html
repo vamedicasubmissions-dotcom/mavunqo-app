@@ -409,14 +409,17 @@
               <span>🔔 Incoming Live Orders & Requests</span>
               <span id="pendingOrdersCount_${b.id}" style="background: #2563eb; color: #fff; font-size: 0.75rem; padding: 2px 8px; border-radius: 9999px; font-weight: 800;">0 New</span>
             </div>
-            ${(b.category_slug === 'dining-food' || b.category_slug === 'groceries-colmados') ? `
             <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; font-size: 0.82rem; color: #92400e; line-height: 1.45;">
-              <strong style="display: block; margin-bottom: 0.25rem;">📦 Delivery Quality & Packing Checklist (For Kitchen / Counter):</strong>
-              <div>• <strong>Crispy Items (Fries, Tostones, Fried Fish):</strong> Leave a small corner vent in the container so steam doesn't make them soggy.</div>
-              <div>• <strong>Steaks & Grilled Meats:</strong> Rest 2 min & pack sauces separately so meat doesn't overcook in transit.</div>
-              <div>• <strong>Liquids & Final Check:</strong> Double-seal soup/sauce lids, include napkins & utensils, and apply the MAVUNQO seal.</div>
+              <strong style="display: block; margin-bottom: 0.35rem;">📦 MAVUNQO Packing Coach</strong>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                <span>Item-specific tips appear on incoming orders. Auto mode stops after five distinct orders.</span>
+                <select id="packingCoachMode_${b.id}" onchange="setPackingCoachMode('${b.id}', this.value);" style="border:1px solid #f59e0b; border-radius:6px; padding:4px 7px; background:#fff; color:#78350f; font-weight:700;">
+                  <option value="auto">Auto — first 5 orders</option>
+                  <option value="always">Always on</option>
+                  <option value="off">Off</option>
+                </select>
+              </div>
             </div>
-            ` : ''}
             <div id="ordersList_${b.id}">
               <p style="color: var(--text-muted); font-size: 0.95rem;">Checking for orders...</p>
             </div>
@@ -1137,9 +1140,60 @@
       }
     }
 
+    function getPackingCoachMode(bizId) {
+      return localStorage.getItem(`mavunqo_packing_coach_mode_${bizId}`) || 'auto';
+    }
+
+    function setPackingCoachMode(bizId, mode) {
+      if (!['auto', 'always', 'off'].includes(mode)) return;
+      localStorage.setItem(`mavunqo_packing_coach_mode_${bizId}`, mode);
+      pollMerchantOrders(bizId);
+    }
+
+    function syncPackingCoachControl(bizId) {
+      const control = document.getElementById(`packingCoachMode_${bizId}`);
+      if (control) control.value = getPackingCoachMode(bizId);
+    }
+
+    function shouldShowPackingCoach(bizId, orderId) {
+      const mode = getPackingCoachMode(bizId);
+      if (mode === 'off') return false;
+      if (mode === 'always') return true;
+      const key = `mavunqo_packing_coach_seen_${bizId}`;
+      let seen = [];
+      try { seen = JSON.parse(localStorage.getItem(key) || '[]'); } catch (_) { seen = []; }
+      if (seen.includes(orderId)) return true;
+      if (seen.length >= 5) return false;
+      seen.push(orderId);
+      localStorage.setItem(key, JSON.stringify(seen));
+      return true;
+    }
+
+    function getPackingGuidance(items) {
+      const names = (items || []).map(i => `${i.item_name_en || ''} ${i.item_name_es || ''}`.toLowerCase());
+      const joined = names.join(' ');
+      const guidance = [];
+      const hasCrispy = /fried|fries|frito|frita|tostones|wings|alitas|empanad|chicharr[oó]n|crispy|crujiente/.test(joined);
+      const hasLiquid = /soup|sopa|stew|sancocho|caldo|sauce|salsa|gravy|jugo|juice|smoothie|batida/.test(joined);
+      const hasGrilled = /steak|grill|grilled|parrilla|churrasco|carne|pollo asado|pescado/.test(joined);
+      const hasPizza = /pizza|calzone/.test(joined);
+      const hasCold = /ice cream|helado|frozen|frapp[eé]|cold drink|bebida fr[ií]a|salad|ensalada/.test(joined);
+      const hasHot = hasCrispy || hasLiquid || hasGrilled || hasPizza || /hot|caliente|rice|arroz|pasta/.test(joined);
+
+      if (hasCrispy) guidance.push('<strong>Crispy food:</strong> Use a vented box or leave the designed steam vent open; line with absorbent paper and pack sauces separately so the food stays crisp.');
+      if (hasLiquid) guidance.push('<strong>Soups, sauces & drinks:</strong> Use leak-resistant containers, secure lids with a tamper seal, and keep them upright in a separate bag.');
+      if (hasGrilled) guidance.push('<strong>Grilled meat or fish:</strong> Let it rest briefly before packing, vent lightly, and keep wet sauces on the side to prevent overcooking and sogginess.');
+      if (hasPizza) guidance.push('<strong>Pizza:</strong> Use a vented cardboard pizza box—never a sealed plastic bag—so crust steam can escape.');
+      if (hasCold) guidance.push('<strong>Cold items:</strong> Use an insulated or separate bag and keep away from hot food.');
+      if (hasHot && hasCold) guidance.push('<strong>Temperature separation:</strong> Pack hot and cold items in different bags to protect quality and food safety.');
+      if (!guidance.length && names.length) guidance.push('<strong>Final quality check:</strong> Choose a food-grade container that fits securely, separate wet components, seal the bag, and verify utensils and napkins.');
+      return guidance;
+    }
+
     function renderLiveOrders(bizId, orders) {
       const listEl = document.getElementById(`ordersList_${bizId}`);
       if (!listEl) return;
+      syncPackingCoachControl(bizId);
 
       if (!orders || orders.length === 0) {
         listEl.innerHTML = `<p style="color: var(--text-muted); font-size: 0.95rem;">No orders placed yet. As soon as a customer orders from your storefront, this board will ring!</p>`;
@@ -1150,6 +1204,7 @@
         const isPending = (o.status === 'pending');
         const cardClass = isPending ? 'catalog-item-card incoming-order-alarm' : 'catalog-item-card';
         const itemsSummary = (o.items || []).map(i => `${i.quantity}x ${i.item_name_en}`).join(', ');
+        const packingGuidance = shouldShowPackingCoach(bizId, o.id) ? getPackingGuidance(o.items) : [];
 
         return `
           <div class="${cardClass}" style="flex-wrap: wrap; gap: 12px;">
@@ -1168,6 +1223,12 @@
                 ${itemsSummary}
               </div>
               ${o.customer_notes ? `<div style="font-size: 0.8rem; color: var(--amber-dark); margin-top: 2px;">Note: "${o.customer_notes}"</div>` : ''}
+              ${packingGuidance.length ? `
+                <div style="margin-top: 8px; padding: 8px 10px; background: #f0fdfa; border-left: 3px solid #0f766e; border-radius: 6px; color: #134e4a; font-size: 0.78rem; line-height: 1.42;">
+                  <strong style="display:block; margin-bottom:3px;">📦 MAVUNQO Packing Coach</strong>
+                  ${packingGuidance.map(note => `<div>• ${note}</div>`).join('')}
+                </div>
+              ` : ''}
             </div>
 
             <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0;">
