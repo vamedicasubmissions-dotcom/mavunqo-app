@@ -31,7 +31,7 @@ Executes unit tests, multi-tenant isolation checks, approval gate verifications,
 ```
 Visit in your browser:
 - **Public Directory:** `http://localhost:8080/`
-- **Business Profile / Storefront:** `http://localhost:8080/b/caribe-fix-auto` or `http://localhost:8080/b/sosua-ocean-view-villas`
+- **Business Profile / Storefront:** `http://localhost:8080/b/{approved-business-slug}`
 - **Business Registration:** `http://localhost:8080/register`
 - **Sign In:** `http://localhost:8080/login`
 - **Admin Portal:** `http://localhost:8080/admin`

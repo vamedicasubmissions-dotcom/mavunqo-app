@@ -4,9 +4,6 @@ Initializes:
 - Admin user: (admin@mavunqo.com)
 - Initial categories (Home Services, Dining & Food, Health & Wellness, Auto & Transport, Professional Services, Hospitality & Tourism)
 - Initial locations: Sosúa (Active launch market), Cabarete (Upcoming), Puerto Plata (Upcoming)
-- Two realistic demo businesses:
-  1. 'Sosúa Ocean View Villa Rentals' (Owner with existing website: https://example-sosua-villas.com)
-  2. 'Caribe Fix Auto & AC' (Free Mavunqo hosted storefront at /b/caribe-fix-auto)
 """
 import uuid
 import json
@@ -129,111 +126,17 @@ def seed_database(db_path: str):
         else:
             cur.execute("UPDATE locations SET search_aliases = ?, status = ?, is_launch_market = ? WHERE id = ?", (aliases, lstatus, islaun, lid))
 
-    # 4. Demo Business Owner 1: Carlos (Has existing website)
-    owner1_id = "user_carlos_villas"
-    cur.execute("SELECT id FROM users WHERE email = 'carlos@sosuavillas.com'")
-    if not cur.fetchone():
-        cur.execute(
-            """INSERT INTO users (id, email, password_hash, full_name, role)
-               VALUES (?, ?, ?, ?, ?)""",
-            (owner1_id, "carlos@sosuavillas.com", hash_password("OwnerPass2026!"), "Carlos Martinez", "owner")
-        )
-
-    # Business 1: Sosúa Ocean View Villa Rentals
-    b1_id = "biz_sosua_villas"
-    cur.execute("SELECT id FROM businesses WHERE id = ?", (b1_id,))
-    if not cur.fetchone():
-        cur.execute(
-            """INSERT INTO businesses (
-                id, owner_id, trading_name, legal_name, slug, category_id, primary_location_id,
-                description_en, description_es, status, requests_enabled, has_physical_location, address,
-                serves_entire_area, website_url, whatsapp, phone, public_email,
-                hours_json, rnc_tax_id, rnc_status, approved_by, approved_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)""",
-            (
-                b1_id, owner1_id, "Sosúa Ocean View Villa Rentals", "Inversiones Martinez SRL",
-                "sosua-ocean-view-villas", "cat_tourism", "loc_sosua",
-                "Luxury villa rentals and property management across Sosúa and surrounding beaches. Direct owner booking.",
-                "Alquiler de villas de lujo y administración de propiedades en Sosúa y playas cercanas. Reservación directa con el propietario.",
-                "pending", 0, 1, "Calle Pedro Clisante #42, El Batey, Sosúa",
-                1, "https://example-sosua-villas.com", "+18095550192", "+18095550192", "info@sosuavillas.com",
-                json.dumps({"monday_friday": "8:00 AM - 6:00 PM", "saturday": "9:00 AM - 2:00 PM", "sunday": "On Call"}),
-                "131-98765-4", "verified", admin_id
-            )
-        )
-        # Service areas
-        cur.execute("INSERT OR IGNORE INTO business_service_areas (business_id, location_id) VALUES (?, ?)", (b1_id, "loc_sosua"))
-        cur.execute("INSERT OR IGNORE INTO business_service_areas (business_id, location_id) VALUES (?, ?)", (b1_id, "loc_cabarete"))
-
-        # Services for Business 1
-        b1_services = [
-            ("srv_1_1", b1_id, "3-Bedroom Ocean Villa Rental", "Alquiler Villa 3 Habitaciones Vista al Mar",
-             "Private pool, fast Wi-Fi, 5-minute walk to Alicia Beach.", "Piscina privada, Wi-Fi de alta velocidad, a 5 minutos de Playa Alicia.",
-             250.0, "USD", 1, 1),
-            ("srv_1_2", b1_id, "Full Property Management", "Gestión Integral de Propiedades",
-             "Complete turn-key rental hosting, maintenance and guest check-in.", "Administración integral de alquileres, mantenimiento y recepción.",
-             None, "USD", 0, 2), # Price on request / hidden
-        ]
-        for sid, sbid, sname_en, sname_es, sdesc_en, sdesc_es, sprice, scur, sdisp, sord in b1_services:
-            cur.execute(
-                """INSERT INTO services (id, business_id, name_en, name_es, description_en, description_es, price, currency, display_price, sort_order)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (sid, sbid, sname_en, sname_es, sdesc_en, sdesc_es, sprice, scur, sdisp, sord)
-            )
-
-    # 5. Demo Business Owner 2: Rosa (Needs free hosted storefront, no existing website)
-    owner2_id = "user_rosa_autofix"
-    cur.execute("SELECT id FROM users WHERE email = 'rosa@caribefix.com'")
-    if not cur.fetchone():
-        cur.execute(
-            """INSERT INTO users (id, email, password_hash, full_name, role)
-               VALUES (?, ?, ?, ?, ?)""",
-            (owner2_id, "rosa@caribefix.com", hash_password("OwnerPass2026!"), "Rosa Perez", "owner")
-        )
-
-    # Business 2: Caribe Fix Auto & AC (Hosted storefront at /b/caribe-fix-auto)
-    b2_id = "biz_caribe_fix"
-    cur.execute("SELECT id FROM businesses WHERE id = ?", (b2_id,))
-    if not cur.fetchone():
-        cur.execute(
-            """INSERT INTO businesses (
-                id, owner_id, trading_name, legal_name, slug, category_id, primary_location_id,
-                description_en, description_es, status, requests_enabled, has_physical_location, address,
-                serves_entire_area, website_url, whatsapp, phone, public_email,
-                hours_json, rnc_tax_id, rnc_status, approved_by, approved_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)""",
-            (
-                b2_id, owner2_id, "Caribe Fix Auto & AC", "Caribe Fix SRL",
-                "caribe-fix-auto", "cat_auto", "loc_sosua",
-                "Certified automotive air conditioning recharge, brake repairs, and mobile roadside diagnostics in Sosúa.",
-                "Recarga certificada de aire acondicionado automotriz, frenos y diagnóstico a domicilio en Sosúa.",
-                "pending", 0, 1, "Carretera Sosúa - Cabarete Km 2, Sosúa",
-                1, None, "+18095550843", "+18095550843", "service@caribefix.com",
-                json.dumps({"monday_friday": "7:30 AM - 5:30 PM", "saturday": "8:00 AM - 1:00 PM", "sunday": "Closed"}),
-                None, "unverified", admin_id # RNC is optional as specified
-            )
-        )
-        # Service areas
-        cur.execute("INSERT OR IGNORE INTO business_service_areas (business_id, location_id) VALUES (?, ?)", (b2_id, "loc_sosua"))
-
-        # Services for Business 2
-        b2_services = [
-            ("srv_2_1", b2_id, "AC Diagnostic & Gas Recharge", "Diagnóstico y Recarga de Aire Acondicionado",
-             "Pressure test, leak check and synthetic refrigerant recharge.", "Prueba de presión, detección de fugas y recarga con refrigerante sintético.",
-             2800.0, "DOP", 1, 1),
-            ("srv_2_2", b2_id, "Brake Pad Replacement & Rotor Polish", "Cambio de Pastillas de Freno y Rectificado",
-             "Front and rear brake inspections with ceramic pad installation.", "Inspección de frenos delanteros y traseros con instalación de pastillas cerámicas.",
-             4500.0, "DOP", 1, 2),
-            ("srv_2_3", b2_id, "Mobile Emergency Assistance", "Asistencia de Emergencia a Domicilio",
-             "Battery jump start, tire puncture assistance anywhere in Sosúa.", "Arranque de batería y reparación de neumáticos en cualquier lugar de Sosúa.",
-             1500.0, "DOP", 1, 3),
-        ]
-        for sid, sbid, sname_en, sname_es, sdesc_en, sdesc_es, sprice, scur, sdisp, sord in b2_services:
-            cur.execute(
-                """INSERT INTO services (id, business_id, name_en, name_es, description_en, description_es, price, currency, display_price, sort_order)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (sid, sbid, sname_en, sname_es, sdesc_en, sdesc_es, sprice, scur, sdisp, sord)
-            )
+    # Retire confirmed placeholder listings in existing databases without deleting
+    # their related records or historical transactions. Fresh databases never
+    # receive these rows; test-only fixtures live under backend/test_fixtures.py.
+    cur.execute(
+        """UPDATE businesses
+           SET status = 'suspended', requests_enabled = 0,
+               rejection_reason = 'Retired placeholder listing',
+               updated_at = CURRENT_TIMESTAMP
+           WHERE id IN ('biz_sosua_villas', 'biz_caribe_fix')
+              OR slug IN ('sosua-ocean-view-villas', 'caribe-fix-auto')"""
+    )
 
     # -------------------------------------------------------------
     # Phase 2: Pilot Restaurants in Sosúa
