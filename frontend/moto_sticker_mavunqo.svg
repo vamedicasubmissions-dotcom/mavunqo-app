@@ -12,14 +12,9 @@
   <rect width="920" height="320" rx="32" fill="url(#mbg)"/>
   <rect x="12" y="12" width="896" height="296" rx="24" fill="none" stroke="#F3A64A" stroke-width="5"/>
 
-  <!-- Emblem -->
-  <g transform="translate(36, 58) scale(0.38)">
-    <rect width="512" height="512" rx="112" fill="#0D524B" stroke="#F3A64A" stroke-width="14"/>
-    <circle cx="368" cy="144" r="42" fill="url(#msun)"/>
-    <path d="M 112 376 L 112 176 C 112 154 130 136 152 136 C 174 136 192 154 192 176 L 192 376 C 192 398 174 416 152 416 C 130 416 112 398 112 376 Z" fill="#FFFFFF"/>
-    <path d="M 192 208 C 210 160 236 136 256 136 C 276 136 302 160 320 208 L 320 376 C 320 398 302 416 280 416 C 258 416 240 398 240 376 L 240 252 C 235 240 225 240 220 252 L 220 376 C 220 398 202 416 180 416 C 172 416 168 412 168 404 L 192 208 Z" fill="#4FD1C5"/>
-    <path d="M 320 208 L 344 168 C 354 152 372 144 390 152 C 408 160 416 178 416 196 L 416 376 C 416 398 398 416 376 416 C 354 416 336 398 336 376 L 336 240 C 336 220 324 212 320 208 Z" fill="#FFFFFF"/>
-  </g>
+  <!-- Official M-Palm Emblem -->
+  <rect x="36" y="58" width="194" height="194" rx="36" fill="#FFFFFF" stroke="#F3A64A" stroke-width="5"/>
+  <image href="/frontend/logo.jpg" x="42" y="64" width="182" height="182" preserveAspectRatio="xMidYMid slice"/>
 
   <text x="255" y="132" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="68" letter-spacing="3" fill="#FFFFFF">MAVUNQO<tspan fill="#F3A64A">.</tspan></text>
   <rect x="255" y="156" width="380" height="44" rx="22" fill="#F3A64A"/>

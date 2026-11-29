@@ -1346,9 +1346,9 @@ a, button, [onclick], [role="button"], select, .uber-card, .uber-menu-card, .lan
   transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, filter 0.16s ease;
 }
 .btn:hover, button:not(:disabled):hover {
-  transform: translateY(-2px);
-  filter: brightness(1.06);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18), 0 0 0 2px rgba(245, 158, 11, 0.6);
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
 }
 .uber-card:hover, .uber-menu-card:hover {
   transform: translateY(-4px) !important;
