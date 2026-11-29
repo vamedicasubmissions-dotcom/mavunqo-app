@@ -267,7 +267,7 @@
 
     <div id="profileContent" style="display: none;">
       <!-- Uber Storefront Hero Header -->
-      <div id="storefrontHero" class="uber-storefront-hero" style="background: linear-gradient(135deg, #116B62 0%, #09433D 100%) !important; border-bottom: 3px solid #F3A64A; color: #ffffff !important;">
+      <div id="storefrontHero" class="uber-storefront-hero" style="background: #1f2937 !important; border-bottom: 3px solid #F3A64A; color: #ffffff !important;">
         <div style="display: flex; align-items: center; gap: 1.15rem; flex-wrap: wrap;">
           <img id="bizLogoImg" alt="Business portrait" style="display: none; width: 88px; height: 88px; border-radius: 16px; object-fit: cover; object-position: top center; border: 3px solid #F3A64A; box-shadow: 0 4px 14px rgba(0,0,0,0.3); background: #ffffff; flex-shrink: 0;">
           <div style="flex: 1; min-width: 240px;">
@@ -853,7 +853,7 @@
       const profilePhoto = b.logo_url || b.cover_image_url || heroPhoto;
       const sfHero = document.getElementById("storefrontHero");
       if (sfHero) {
-        sfHero.style.setProperty("background", `linear-gradient(90deg, rgba(9,36,41,0.88) 0%, rgba(9,50,51,0.62) 48%, rgba(9,50,51,0.20) 100%), url('${heroPhoto}') center/cover no-repeat`, "important");
+        sfHero.style.setProperty("background", `linear-gradient(90deg, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.28) 48%, rgba(0,0,0,0.04) 100%), url('${heroPhoto}') center/cover no-repeat`, "important");
       }
       const logoImg = document.getElementById("bizLogoImg");
       if (logoImg) {

@@ -1,6 +1,7 @@
 # MAVUNQO — Project Owner Report (`REPORT.md`)
 
 ## 1. Overall Project Status
+- **T-015 storefront header color:** Removed the green tint from storefront hero photos and retained only a neutral, fading contrast layer for readable text.
 - **T-014 AI Concierge icon:** Replaced the ambiguous photo avatar and orange ring with a clear teal chat-assistant icon designed for the small header size.
 - **T-013 wordmark cleanup:** Removed the sun decoration above the shared MAVUNQO wordmark; `MA` and `QO` are teal, `VUN` is orange, and `.COM` remains dark. The SVG validates successfully and affects the home, storefront, login, and registration headers.
 - **Application:** Core directory, storefronts, WhatsApp ordering, `/outreach` portal, `/driver`, `/dispatcher`, and `/admin` are operational locally.
