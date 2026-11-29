@@ -38,6 +38,7 @@
 - **No Edge WAF yet:** Cloudflare DNS/WAF/rate-limiting not yet configured.
 
 ## 5. Recommended Next Steps & Owner Decisions
-1. **Responsive review of deployed T-012:** Inspect representative storefronts at desktop and phone widths and log any category-specific image or title-layout refinements as separate tasks.
-2. **Approve Production Persistence (`T-008`):** Choose Render Persistent Disk or Render PostgreSQL before real orders begin; either remains a Level 3 owner decision with recurring cost.
-3. **Configure email alerts:** Identify the provider for `admin@mavunqo.com`, create an app-specific SMTP credential, and store it only in Render environment variables.
+1. **Complete joint synthetic rehearsal (`T-020`):** Codex runs the first isolated end-to-end pass; Antigravity independently repeats the same checkpoints and reconciles any difference before sign-off.
+2. **Responsive review of deployed T-012:** Inspect representative storefronts at desktop and phone widths and log any category-specific image or title-layout refinements as separate tasks.
+3. **Approve Production Persistence (`T-008`):** Choose Render Persistent Disk or Render PostgreSQL before real orders begin; either remains a Level 3 owner decision with recurring cost.
+4. **Configure email alerts:** Identify the provider for `admin@mavunqo.com`, create an app-specific SMTP credential, and store it only in Render environment variables.
