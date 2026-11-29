@@ -350,7 +350,7 @@
             <span style="background: #ffffff; color: var(--teal-primary); font-weight: 850; font-size: 0.85rem; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center;" id="cartCountBadge">0</span>
             <span style="font-weight: 750; font-size: 0.95rem;">View Order Cart</span>
           </div>
-          <div style="font-weight: 850; font-size: 1.05rem;" id="cartTotalBadge">0.00 DOP</div>
+          <div style="font-weight: 850; font-size: 1.05rem;" id="cartTotalBadge">RD 0</div>
         </div>
 
   <!-- Restaurant Checkout & Guest Order Modal -->
@@ -374,7 +374,7 @@
             <div id="cartItemsList" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
             <div style="display: flex; justify-content: space-between; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border); font-size: 1.1rem; font-weight: 850;">
               <span>Estimated Total (Cash):</span>
-              <span id="checkoutTotalText">0.00 DOP</span>
+              <span id="checkoutTotalText">RD 0</span>
             </div>
           </div>
 
@@ -386,7 +386,7 @@
                 <input type="radio" name="checkoutFulfillment" value="delivery" checked onchange="toggleFulfillmentMode();">
                 <div>
                   <strong style="display: block; font-size: 0.9rem;">🏍️ Delivery</strong>
-                  <span style="font-size: 0.75rem; color: var(--text-secondary);" id="deliveryFeeLabel">+100 DOP delivery fee</span>
+                  <span style="font-size: 0.75rem; color: var(--text-secondary);" id="deliveryFeeLabel">+RD 100 delivery fee</span>
                 </div>
               </label>
               <label style="flex: 1; border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem; display: flex; align-items: center; gap: 0.5rem; cursor: pointer;" id="optPickupWrap">
@@ -465,7 +465,7 @@
                   <input type="radio" name="checkoutPaymentMethod" value="cash" checked onchange="updatePaymentMethodUI();">
                   <div>
                     <strong style="display: block; font-size: 0.9rem;">💵 Cash on Delivery (Efectivo)</strong>
-                    <span style="font-size: 0.75rem; color: var(--text-secondary);">Pay driver directly with paper pesos (DOP)</span>
+                    <span style="font-size: 0.75rem; color: var(--text-secondary);">Pay driver directly with Dominican pesos (RD)</span>
                   </div>
                 </div>
 
@@ -519,7 +519,7 @@
               <span style="font-size: 0.75rem; color: #15803d; font-weight: 750;">100% goes to driver</span>
             </div>
             <div style="display: flex; gap: 0.4rem;" id="tipBtnGroup">
-              <button type="button" class="btn btn-sm btn-outline tip-btn active" onclick="setDriverTip(0, this);" style="flex: 1; font-weight: 700; font-size: 0.8rem; background: #0284c7; color: #fff; border-color: #0284c7;">RD$ 0</button>
+              <button type="button" class="btn btn-sm btn-outline tip-btn active" onclick="setDriverTip(0, this);" style="flex: 1; font-weight: 700; font-size: 0.8rem; background: #0284c7; color: #fff; border-color: #0284c7;">RD 0</button>
               <button type="button" class="btn btn-sm btn-outline tip-btn" onclick="setDriverTip(50, this);" style="flex: 1; font-weight: 700; font-size: 0.8rem;">+50</button>
               <button type="button" class="btn btn-sm btn-outline tip-btn" onclick="setDriverTip(100, this);" style="flex: 1; font-weight: 700; font-size: 0.8rem;">+100</button>
               <button type="button" class="btn btn-sm btn-outline tip-btn" onclick="setDriverTip(200, this);" style="flex: 1; font-weight: 700; font-size: 0.8rem;">+200</button>
@@ -758,6 +758,17 @@
       const tax = subtotal * cfg.rate;
       return { label: cfg.label, net: subtotal, tax, total: subtotal + tax, inclusive: false };
     }
+
+    function formatStorefrontMoney(amount, currency = 'DOP', showDecimals = false) {
+      const numericAmount = Number(amount || 0);
+      const formatted = numericAmount.toLocaleString('en-US', {
+        minimumFractionDigits: showDecimals ? 2 : 0,
+        maximumFractionDigits: showDecimals ? 2 : 0
+      });
+      if (currency === 'DOP') return `RD ${formatted}`;
+      if (currency === 'USD') return `US$ ${formatted}`;
+      return `${currency} ${formatted}`;
+    }
     let currentBusiness = null;
     let restaurantMenu = null;
     let lodgingUnits = null;
@@ -828,21 +839,25 @@
       const fallbackHeroPhotos = {
         "tours-activities": "/frontend/uploads/heritage/people_catamaran.jpg",
         "hospitality-tourism": "/frontend/uploads/heritage/colonial_villa_stays.jpg",
-        "massage-wellness": "/frontend/uploads/wellness/clara_light_spa_cover.jpg",
+        "massage-wellness": "/frontend/uploads/storefront-heroes/wellness-physical-therapy-hero.webp",
+        "health-wellness": "/frontend/uploads/storefront-heroes/wellness-physical-therapy-hero.webp",
+        "beauty-personal-care": "/frontend/uploads/storefront-heroes/wellness-physical-therapy-hero.webp",
         "dining-food": "/frontend/uploads/heritage/people_comida_veranda.jpg",
         "groceries-colmados": "/frontend/uploads/heritage/people_comida_veranda.jpg",
+        "clothing-fashion": "/frontend/uploads/yahastyle/yaha_01.jpg",
         "events-catering": "/frontend/uploads/heritage/people_bachata.jpg",
         "legal-lawyers": "/frontend/uploads/heritage/fortaleza_puerto_plata.jpg",
         "professional-services": "/frontend/uploads/heritage/fortaleza_puerto_plata.jpg"
       };
-      const heroPhoto = b.logo_url || b.cover_image_url || fallbackHeroPhotos[b.category_slug] || "/frontend/uploads/heritage/cayo_arena_waterfalls.jpg";
+      const heroPhoto = b.cover_image_url || fallbackHeroPhotos[b.category_slug] || "/frontend/dr_coast_hero.jpg";
+      const profilePhoto = b.logo_url || b.cover_image_url || heroPhoto;
       const sfHero = document.getElementById("storefrontHero");
       if (sfHero) {
-        sfHero.style.setProperty("background", `linear-gradient(135deg, rgba(17,107,98,0.82) 0%, rgba(9,67,61,0.90) 100%), url('${heroPhoto}') center/cover no-repeat`, "important");
+        sfHero.style.setProperty("background", `linear-gradient(90deg, rgba(9,36,41,0.88) 0%, rgba(9,50,51,0.62) 48%, rgba(9,50,51,0.20) 100%), url('${heroPhoto}') center/cover no-repeat`, "important");
       }
       const logoImg = document.getElementById("bizLogoImg");
       if (logoImg) {
-        logoImg.src = heroPhoto;
+        logoImg.src = profilePhoto;
         logoImg.alt = b.trading_name;
         logoImg.style.display = "block";
       }
@@ -1097,7 +1112,7 @@
           const sName = currentLang === "es" ? (s.name_es || s.name_en) : s.name_en;
           const sDesc = currentLang === "es" ? (s.description_es || s.description_en) : s.description_en;
           const pricePlain = s.display_price && s.price
-            ? `${s.currency} $${s.price}`
+            ? formatStorefrontMoney(s.price, s.currency)
             : (sLangT.price_on_request || 'Contact for price');
           const priceHtml = s.display_price && s.price
             ? pricePlain
@@ -1293,7 +1308,7 @@
           const cleanName = durMatch ? rawName.replace(durMatch[0], '').replace(/\s{2,}/g, ' ').trim() : rawName;
 
           const pricePlain = s.display_price && s.price
-            ? `${s.currency} $${s.price}`
+            ? formatStorefrontMoney(s.price, s.currency)
             : (t.price_on_request || 'Contact for price');
           const priceHtml = s.display_price && s.price
             ? pricePlain
@@ -1355,14 +1370,14 @@
                     <select id="sizeSelect_${it.id}" class="input-field" onchange="onSizeOptionChanged('${it.id}', ${it.price}, '${it.currency}');" style="padding: 0.25rem 0.5rem; font-size: 0.82rem; width: auto; height: auto; border-radius: 6px; font-weight: 700; background: #ffffff;">
                       ${it.modifiers.map(m => {
                         const mName = currentLang === 'es' ? m.name_es : m.name_en;
-                        const deltaText = m.price_delta > 0 ? ` (+${m.price_delta} ${it.currency})` : '';
+                        const deltaText = m.price_delta > 0 ? ` (+${formatStorefrontMoney(m.price_delta, it.currency)})` : '';
                         return `<option value="${escapeAttr(mName)}" data-delta="${m.price_delta}">${mName}${deltaText}</option>`;
                       }).join('')}
                     </select>
                   </div>
                 `;
               } else if (hasMods) {
-                sizeSelectorHtml = `<div style="font-size: 0.8rem; color: var(--amber-dark); margin-top: 0.25rem;">Optional: ${it.modifiers.map(m => (currentLang === 'es' ? m.name_es : m.name_en) + ' (+' + m.price_delta + ' ' + it.currency + ')').join(', ')}</div>`;
+                sizeSelectorHtml = `<div style="font-size: 0.8rem; color: var(--amber-dark); margin-top: 0.25rem;">Optional: ${it.modifiers.map(m => (currentLang === 'es' ? m.name_es : m.name_en) + ' (+' + formatStorefrontMoney(m.price_delta, it.currency) + ')').join(', ')}</div>`;
               }
 
               const photoThumb = it.image_url 
@@ -1383,7 +1398,7 @@
                     </div>
                   </div>
                   <div class="catalog-product-actions">
-                    <span id="priceDisplay_${it.id}" class="catalog-product-price">${it.price.toFixed(2)} ${it.currency}</span>
+                    <span id="priceDisplay_${it.id}" class="catalog-product-price">${formatStorefrontMoney(it.price, it.currency)}</span>
                     <button class="btn btn-primary btn-sm catalog-add-btn" onclick="handleAddToCart('${it.id}', '${escapeAttr(itName)}', ${it.price}, '${it.currency}');">
                       + Add to Cart
                     </button>
@@ -1405,7 +1420,7 @@
       const selectedOpt = sizeEl.options[sizeEl.selectedIndex];
       const delta = selectedOpt ? parseFloat(selectedOpt.getAttribute("data-delta") || 0) : 0;
       const finalPrice = basePrice + delta;
-      priceEl.textContent = `${finalPrice.toFixed(2)} ${currency}`;
+      priceEl.textContent = formatStorefrontMoney(finalPrice, currency);
     }
 
     function handleAddToCart(itemId, name, basePrice, currency) {
@@ -1444,7 +1459,7 @@
       if (totalQty > 0) {
         bar.style.display = 'flex';
         document.getElementById("cartCountBadge").textContent = totalQty;
-        document.getElementById("cartTotalBadge").textContent = `${subtotal.toFixed(2)} DOP`;
+        document.getElementById("cartTotalBadge").textContent = formatStorefrontMoney(subtotal, 'DOP');
       } else {
         bar.style.display = 'none';
       }
@@ -1467,8 +1482,8 @@
       const activeFee = getActiveDeliveryFee();
       if (feeLabel) {
         feeLabel.textContent = (deliveryCapacity && deliveryCapacity.rain_mode_active)
-          ? `+${activeFee} DOP (incl. Rain Hazard)`
-          : `+${activeFee} DOP delivery fee`;
+          ? `+${formatStorefrontMoney(activeFee, 'DOP')} (incl. Rain Hazard)`
+          : `+${formatStorefrontMoney(activeFee, 'DOP')} delivery fee`;
       }
 
       if (deliveryCapacity && !deliveryCapacity.delivery_available) {
@@ -1482,7 +1497,7 @@
         banner.style.display = 'block';
         banner.style.background = '#e0f2fe';
         banner.style.color = '#0369a1';
-        banner.innerHTML = `🌧️ <strong>Rain Mode Active:</strong> Est. delivery 50–60 min (+50 DOP driver hazard pay included).`;
+        banner.innerHTML = `🌧️ <strong>Rain Mode Active:</strong> Est. delivery 50–60 min (+RD 50 driver hazard pay included).`;
         delRadio.disabled = false;
       } else {
         banner.style.display = 'none';
@@ -1560,13 +1575,13 @@
         <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.4rem 0; border-bottom: 1px dashed var(--border);">
           <div>
             <strong>${it.name}</strong>
-            <div style="font-size: 0.8rem; color: var(--text-secondary);">${it.price.toFixed(2)} DOP each</div>
+            <div style="font-size: 0.8rem; color: var(--text-secondary);">${formatStorefrontMoney(it.price, 'DOP')} each</div>
           </div>
           <div style="display: flex; align-items: center; gap: 0.5rem;">
             <button type="button" class="btn btn-outline btn-sm" style="padding: 0.2rem 0.5rem;" onclick="changeCartQty(${idx}, -1);">-</button>
             <span style="font-weight: 750;">${it.qty}</span>
             <button type="button" class="btn btn-outline btn-sm" style="padding: 0.2rem 0.5rem;" onclick="changeCartQty(${idx}, 1);">+</button>
-            <span style="font-weight: 800; width: 75px; text-align: right;">${(it.price * it.qty).toFixed(2)} DOP</span>
+            <span style="font-weight: 800; width: 90px; text-align: right;">${formatStorefrontMoney(it.price * it.qty, 'DOP')}</span>
           </div>
         </div>
       `).join('');
@@ -1663,7 +1678,7 @@
       if (payMethod === 'cash') {
         infoBox.style.display = 'none';
         currentPaymentProofBase64 = null;
-        btn.textContent = mode === 'delivery' ? `Place Order (Cash on Delivery: ${totalDop.toFixed(2)} DOP)` : `Place Order (Cash on Pickup: ${totalDop.toFixed(2)} DOP)`;
+        btn.textContent = mode === 'delivery' ? `Place Order (Cash on Delivery: ${formatStorefrontMoney(totalDop, 'DOP')})` : `Place Order (Cash on Pickup: ${formatStorefrontMoney(totalDop, 'DOP')})`;
       } else if (payMethod === 'transfer') {
         infoBox.style.display = 'block';
         infoBox.innerHTML = `
@@ -1672,21 +1687,21 @@
           <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.2rem;">
             <span>Account: <strong>960-234812-4</strong> (Mavunqo Operaciones SRL)</span>
             <button type="button" onclick="copyCheckoutText('960-234812-4', this)" style="padding: 2px 8px; font-size: 0.72rem; border: 1px solid #0369a1; background: #e0f2fe; color: #0369a1; border-radius: 4px; cursor: pointer; font-weight: 700;">📋 Copy Account</button>
-            <button type="button" onclick="copyCheckoutText('${totalDop.toFixed(2)}', this)" style="padding: 2px 8px; font-size: 0.72rem; border: 1px solid #0369a1; background: #e0f2fe; color: #0369a1; border-radius: 4px; cursor: pointer; font-weight: 700;">📋 Copy RD$ ${totalDop.toFixed(2)}</button>
+            <button type="button" onclick="copyCheckoutText('${totalDop.toFixed(2)}', this)" style="padding: 2px 8px; font-size: 0.72rem; border: 1px solid #0369a1; background: #e0f2fe; color: #0369a1; border-radius: 4px; cursor: pointer; font-weight: 700;">📋 Copy RD ${totalDop.toFixed(2)}</button>
           </div>
           <div style="color: var(--text-secondary); margin-top: 0.35rem;">
             Attach your transfer confirmation screenshot below or send via WhatsApp to Dispatch for instant release.
           </div>
           ${proofUploadHtml}
         `;
-        btn.textContent = `Confirm Order via Transfer (${totalDop.toFixed(2)} DOP)`;
+        btn.textContent = `Confirm Order via Transfer (${formatStorefrontMoney(totalDop, 'DOP')})`;
       } else if (payMethod === 'zelle') {
         infoBox.style.display = 'block';
         infoBox.innerHTML = `
           <div style="font-weight: 800; color: #b45309; margin-bottom: 0.25rem;">⚡ Zelle Instant Transfer (USD):</div>
           <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
-            <span>Send Exact Amount: <strong style="color: #15803d; font-size: 0.95rem;">$${totalUsd} USD</strong> (${totalDop.toFixed(2)} DOP)</span>
-            <button type="button" onclick="copyCheckoutText('${totalUsd}', this)" style="padding: 2px 8px; font-size: 0.72rem; border: 1px solid #b45309; background: #fef3c7; color: #b45309; border-radius: 4px; cursor: pointer; font-weight: 700;">📋 Copy $${totalUsd}</button>
+            <span>Send Exact Amount: <strong style="color: #15803d; font-size: 0.95rem;">US$ ${totalUsd}</strong> (${formatStorefrontMoney(totalDop, 'DOP')})</span>
+            <button type="button" onclick="copyCheckoutText('${totalUsd}', this)" style="padding: 2px 8px; font-size: 0.72rem; border: 1px solid #b45309; background: #fef3c7; color: #b45309; border-radius: 4px; cursor: pointer; font-weight: 700;">📋 Copy US$ ${totalUsd}</button>
           </div>
           <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.25rem;">
             <span>Zelle Email: <strong style="font-family: monospace;">payments@mavunqo.com</strong></span>
@@ -1703,8 +1718,8 @@
         infoBox.innerHTML = `
           <div style="font-weight: 800; color: #3f6212; margin-bottom: 0.25rem;">🌍 Wise Instant Transfer (Europe / Canada / Global):</div>
           <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
-            <span>Send Exact Amount: <strong style="color: #15803d; font-size: 0.95rem;">$${totalUsd} USD</strong> (or <strong>RD$ ${totalDop.toFixed(2)} DOP</strong>)</span>
-            <button type="button" onclick="copyCheckoutText('${totalUsd}', this)" style="padding: 2px 8px; font-size: 0.72rem; border: 1px solid #3f6212; background: #ecfccb; color: #3f6212; border-radius: 4px; cursor: pointer; font-weight: 700;">📋 Copy $${totalUsd}</button>
+            <span>Send Exact Amount: <strong style="color: #15803d; font-size: 0.95rem;">US$ ${totalUsd}</strong> (or <strong>${formatStorefrontMoney(totalDop, 'DOP')}</strong>)</span>
+            <button type="button" onclick="copyCheckoutText('${totalUsd}', this)" style="padding: 2px 8px; font-size: 0.72rem; border: 1px solid #3f6212; background: #ecfccb; color: #3f6212; border-radius: 4px; cursor: pointer; font-weight: 700;">📋 Copy US$ ${totalUsd}</button>
           </div>
           <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.25rem;">
             <span>Wise Email: <strong style="font-family: monospace;">payments@mavunqo.com</strong></span>
@@ -1777,8 +1792,8 @@
       const tipAmount = (mode === 'delivery') ? currentDriverTip : 0.0;
       const total = subtotal + deliveryFee + tipAmount;
       const totalUsd = (total / 60.0).toFixed(2);
-      const tipText = tipAmount > 0 ? ` (incl. RD$ ${tipAmount.toFixed(0)} tip)` : '';
-      document.getElementById("checkoutTotalText").textContent = `${total.toFixed(2)} DOP${tipText} (~$${totalUsd} USD)`;
+      const tipText = tipAmount > 0 ? ` (incl. RD ${tipAmount.toFixed(0)} tip)` : '';
+      document.getElementById("checkoutTotalText").textContent = `${formatStorefrontMoney(total, 'DOP')}${tipText} (~US$ ${totalUsd})`;
     }
 
     async function submitGuestOrder(e) {
@@ -1857,7 +1872,7 @@
       container.innerHTML = `
         <div style="background: rgba(17, 107, 98, 0.06); border: 1px solid rgba(17, 107, 98, 0.15); border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem;">
           <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--teal-primary); margin-bottom: 0.3rem;">🏨 Boutique Stays & Co-living Units</h3>
-          <p style="font-size: 0.88rem; color: var(--text-secondary); margin: 0;">Instant guest reservation with zero upfront card needed — pay cash in DOP or USD upon arrival at the front desk.</p>
+          <p style="font-size: 0.88rem; color: var(--text-secondary); margin: 0;">Instant guest reservation with zero upfront card needed — pay cash in RD or USD upon arrival at the front desk.</p>
         </div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
           ${units.map(u => {

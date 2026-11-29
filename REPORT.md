@@ -3,13 +3,14 @@
 ## 1. Overall Project Status
 - **Application:** Core directory, storefronts, WhatsApp ordering, `/outreach` portal, `/driver`, `/dispatcher`, and `/admin` are operational locally.
 - **T-010 placeholder retirement:** The owner reports pushing the initial retirement commit (`d3de19e`). Codex completed the follow-up test-only fixtures and regression coverage locally; these follow-up edits have not been pushed or deployed by Codex.
-- **T-011 Admin Security & Listing Health:** Endpoint repair is complete and verified locally. Deployment is withheld until production SQLite has a verified backup or persistent datastore; pushing to the current Render free service could trigger a destructive redeploy.
-- **Current live read-only check:** `/ping` returns HTTP 200 and unauthenticated `/api/admin/security-alerts` returns HTTP 403. The repaired authenticated response remains local-only pending the data-safety gate.
+- **T-011 Admin Security & Listing Health:** Endpoint repair was merged to main and pushed after the owner confirmed the pre-launch site has no live orders or customer data. Post-push `/ping` returned HTTP 200 and unauthenticated `/api/admin/security-alerts` returned HTTP 403.
+- **T-012 storefront polish:** Local changes separate portraits from hero imagery across all storefronts, add a dedicated wellness/physical-therapy banner, reduce the hero color wash, and display Dominican prices as `RD` while preserving `DOP` internally. Tests pass; final responsive visual QA and deployment approval remain pending.
 
 ## 2. Completed & Verified Features
 - **Backend API & Ordering:** `POST /api/orders` HTTP 500 fixed. On 2026-11-29, the original 41 tests passed in 4.423s; the final 43-test suite (including two retirement regressions) passed in 6.168s.
 - **Retired placeholders:** Fresh production seeds omit Sosúa Ocean View Villa Rentals and Caribe Fix Auto & AC. Existing rows are suspended with requests disabled, preserving services and historical transactions. Test-only equivalents live outside production seeding. Montellano Oasis Massage was not changed.
 - **Admin security alerts:** Fixed the undefined database reference, corrected the exceptional-access query to match the actual schema, and closed read connections explicitly. Admin HTTP 200 and unauthorized HTTP 403 behavior are covered by isolated tests; the complete 44-test suite passes.
+- **Storefront visual system:** Business portraits are no longer duplicated as large hero backgrounds. Each storefront uses its own cover when available, otherwise category photography. A generated massage/rehabilitation banner is optimized to WebP. Visible Dominican prices use the requested `RD` prefix without a dollar sign.
 - **Sales Outreach (`/outreach`):** 73 verified DR leads seeded, `📍 Near Me` GPS sorting, `▶ Play Audio Walkthrough`, `🤝 In-Person Visit`, `📞 Specialist Callback`, B2B/SaaS pitch, and staff auto-redirect on `/login`.
 - **Driver App (`/frontend/driver.html`):** English (`EN`), Spanish (`ES`), and French (`FR`) support; 4-digit PIN verification.
 - **Checkout & Order Status:** Zelle and Wise instructions preserved; chargeback and `Standard (80%)` wording removed.
@@ -20,6 +21,8 @@
   - `AI Concierge` floating button overlaps `Admin Portal` footer link.
   - City dropdown can stay visually on `Cabarete` after returning Home.
   - Embedded Leaflet map tiles render blank in checkout modal.
+- **Recommended UI polish after T-012:** Simplify the tall PWA action strip on small screens, tighten long storefront titles on mobile, add consistent category banners for auto/home/veterinary storefronts, and improve service-card imagery/scannability. These should remain separate, testable tasks rather than being bundled into the hero fix.
+- **Email alerts:** Dashboard monitoring works, but SMTP email delivery is not configured. The mailbox provider and an app-specific SMTP credential stored privately in Render are still required. The primary and backup phone numbers are display references only unless an SMS service is separately approved.
 
 ## 4. Security & Financial / Infrastructure Risks
 - **Critical — Ephemeral Storage on Render Free Plan:** `render.yaml` uses `plan: free` with local SQLite (`mavunqo.db`). Redeploys or restarts on Render will wipe local SQLite data until a **Render Persistent Disk** or **PostgreSQL** is added.
@@ -28,6 +31,6 @@
 - **No Edge WAF yet:** Cloudflare DNS/WAF/rate-limiting not yet configured.
 
 ## 5. Recommended Next Steps & Owner Decisions
-1. **Unblock T-011 deployment:** Capture and verify a recoverable copy of the live SQLite database, or confirm persistent production storage, before pushing the local endpoint fix.
-2. **Approve Production Persistence (`T-008`):** Choose Render Persistent Disk or Render PostgreSQL; either remains a Level 3 owner decision with recurring cost.
-3. **Before any persistence change:** Capture, download, integrity-check, and restore-test a SQLite backup. Do not attach the disk until the maintenance/upload sequence is approved.
+1. **Visually approve T-012:** Run the updated storefront locally or on a staging service at desktop and phone widths, then approve its separate push/deploy.
+2. **Approve Production Persistence (`T-008`):** Choose Render Persistent Disk or Render PostgreSQL before real orders begin; either remains a Level 3 owner decision with recurring cost.
+3. **Configure email alerts:** Identify the provider for `admin@mavunqo.com`, create an app-specific SMTP credential, and store it only in Render environment variables.
