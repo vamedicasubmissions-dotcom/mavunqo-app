@@ -9,8 +9,8 @@
       <stop offset="100%" stop-color="#EA580C"/>
     </linearGradient>
   </defs>
-  <!-- Uppercase Wordmark with sunset-orange V and U and bold .COM -->
+  <!-- Uppercase Wordmark with teal MA/QO, sunset-orange VUN, and bold dark .COM -->
   <text x="10" y="55" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="38" font-weight="900" letter-spacing="-1">
-    <tspan fill="url(#tealWord)">MA</tspan><tspan fill="url(#vuAccent)">VU</tspan><tspan fill="url(#tealWord)">NQO</tspan><tspan fill="#0F172A" font-size="24" font-weight="900">.COM</tspan>
+    <tspan fill="url(#tealWord)">MA</tspan><tspan fill="url(#vuAccent)">VUN</tspan><tspan fill="url(#tealWord)">QO</tspan><tspan fill="#0F172A" font-size="24" font-weight="900">.COM</tspan>
   </text>
 </svg>
