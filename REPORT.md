@@ -4,7 +4,7 @@
 - **Application:** Core directory, storefronts, WhatsApp ordering, `/outreach` portal, `/driver`, `/dispatcher`, and `/admin` are operational locally.
 - **T-010 placeholder retirement:** The owner reports pushing the initial retirement commit (`d3de19e`). Codex completed the follow-up test-only fixtures and regression coverage locally; these follow-up edits have not been pushed or deployed by Codex.
 - **T-011 Admin Security & Listing Health:** Endpoint repair was merged to main and pushed after the owner confirmed the pre-launch site has no live orders or customer data. Post-push `/ping` returned HTTP 200 and unauthenticated `/api/admin/security-alerts` returned HTTP 403.
-- **T-012 storefront polish:** Local changes separate portraits from hero imagery across all storefronts, add a dedicated wellness/physical-therapy banner, reduce the hero color wash, and display Dominican prices as `RD` while preserving `DOP` internally. Tests pass; final responsive visual QA and deployment approval remain pending.
+- **T-012 storefront polish:** Deployed to `main` with owner approval. Storefronts separate portraits from hero imagery, include a dedicated wellness/physical-therapy banner, reduce the hero color wash, and display Dominican prices as `RD` while preserving `DOP` internally. All 44 tests pass; live HTML, image asset, and health checks returned HTTP 200. Final responsive visual QA remains recommended.
 
 ## 2. Completed & Verified Features
 - **Backend API & Ordering:** `POST /api/orders` HTTP 500 fixed. On 2026-11-29, the original 41 tests passed in 4.423s; the final 43-test suite (including two retirement regressions) passed in 6.168s.
@@ -31,6 +31,6 @@
 - **No Edge WAF yet:** Cloudflare DNS/WAF/rate-limiting not yet configured.
 
 ## 5. Recommended Next Steps & Owner Decisions
-1. **Visually approve T-012:** Run the updated storefront locally or on a staging service at desktop and phone widths, then approve its separate push/deploy.
+1. **Responsive review of deployed T-012:** Inspect representative storefronts at desktop and phone widths and log any category-specific image or title-layout refinements as separate tasks.
 2. **Approve Production Persistence (`T-008`):** Choose Render Persistent Disk or Render PostgreSQL before real orders begin; either remains a Level 3 owner decision with recurring cost.
 3. **Configure email alerts:** Identify the provider for `admin@mavunqo.com`, create an app-specific SMTP credential, and store it only in Render environment variables.
