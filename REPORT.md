@@ -1,6 +1,7 @@
 # MAVUNQO — Project Owner Report (`REPORT.md`)
 
 ## 1. Overall Project Status
+- **T-013 wordmark cleanup:** Removed the sun decoration above the shared MAVUNQO wordmark while preserving its name, colors, and `.COM`; the SVG validates successfully and affects the home, storefront, login, and registration headers.
 - **Application:** Core directory, storefronts, WhatsApp ordering, `/outreach` portal, `/driver`, `/dispatcher`, and `/admin` are operational locally.
 - **T-010 placeholder retirement:** The owner reports pushing the initial retirement commit (`d3de19e`). Codex completed the follow-up test-only fixtures and regression coverage locally; these follow-up edits have not been pushed or deployed by Codex.
 - **T-011 Admin Security & Listing Health:** Endpoint repair was merged to main and pushed after the owner confirmed the pre-launch site has no live orders or customer data. Post-push `/ping` returned HTTP 200 and unauthenticated `/api/admin/security-alerts` returned HTTP 403.
