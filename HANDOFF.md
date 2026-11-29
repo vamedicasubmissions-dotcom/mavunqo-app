@@ -1,6 +1,7 @@
 # MAVUNQO — Agent Handoff Log (`HANDOFF.md`)
 
 ## Latest Handoff
+- **Codex T-016 (2026-11-29):** Halved the storefront header's orange business-portrait border from 3 px to 1.5 px for a more subtle frame, without changing the portrait size, radius, or shadow.
 - **Codex T-015 (2026-11-29):** Removed the green/teal shade from storefront hero photography. The hero now uses a neutral black contrast gradient that fades almost completely across the image, preserving natural photo colors while maintaining white-text legibility; the pre-load background is neutral charcoal.
 - **Codex T-014 (2026-11-29):** Replaced the AI Concierge's unclear cropped bachata photo and orange circular border with a purpose-built teal chat-assistant SVG at `frontend/concierge_icon.svg`. The compact icon uses a white speech bubble, three teal dots, and a small pale-teal sparkle so it remains recognizable at the 38 px display size without a face or orange ring.
 - **Codex T-013 (2026-11-29):** Removed the sun/rays/palm ornament above the MAVUNQO name from the shared `frontend/logo_wordmark.svg`. At the owner's direction, `MA` and `QO` remain teal, `VUN` uses the sunset-orange gradient, and `.COM` remains dark. This updates the home, storefront, login, and registration headers. XML parsing and `git diff --check` passed.
