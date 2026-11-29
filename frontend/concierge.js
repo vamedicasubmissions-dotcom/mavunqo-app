@@ -58,7 +58,7 @@
     drawer.innerHTML = `
       <div class="ai-drawer-header">
         <div style="display:flex;align-items:center;gap:0.65rem;">
-          <img src="/frontend/uploads/heritage/people_bachata.jpg" alt="Mavunqo" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #f59e0b;flex-shrink:0;">
+          <img src="/frontend/concierge_icon.svg" alt="Mavunqo AI Concierge" style="width:38px;height:38px;border-radius:11px;object-fit:cover;flex-shrink:0;box-shadow:0 4px 12px rgba(15,118,110,.22);">
           <div>
             <strong style="font-size: 1.02rem; text-shadow: 0 1px 3px rgba(0,0,0,0.35);">${roleTips.title}</strong>
             <div style="font-size: 0.75rem; opacity: 0.95;">${roleTips.sub}</div>

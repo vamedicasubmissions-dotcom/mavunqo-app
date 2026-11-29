@@ -1,6 +1,7 @@
 # MAVUNQO — Project Owner Report (`REPORT.md`)
 
 ## 1. Overall Project Status
+- **T-014 AI Concierge icon:** Replaced the ambiguous photo avatar and orange ring with a clear teal chat-assistant icon designed for the small header size.
 - **T-013 wordmark cleanup:** Removed the sun decoration above the shared MAVUNQO wordmark; `MA` and `QO` are teal, `VUN` is orange, and `.COM` remains dark. The SVG validates successfully and affects the home, storefront, login, and registration headers.
 - **Application:** Core directory, storefronts, WhatsApp ordering, `/outreach` portal, `/driver`, `/dispatcher`, and `/admin` are operational locally.
 - **T-010 placeholder retirement:** The owner reports pushing the initial retirement commit (`d3de19e`). Codex completed the follow-up test-only fixtures and regression coverage locally; these follow-up edits have not been pushed or deployed by Codex.

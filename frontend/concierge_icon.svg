@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Mavunqo AI Concierge">
+  <defs>
+    <linearGradient id="conciergeTeal" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#14B8A6"/>
+      <stop offset="1" stop-color="#0F766E"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="url(#conciergeTeal)"/>
+  <path d="M16 19.5C16 15.9 18.9 13 22.5 13h19C45.1 13 48 15.9 48 19.5v17c0 3.6-2.9 6.5-6.5 6.5H31l-9.8 8.2c-1.3 1.1-3.2.2-3.2-1.5V42c-1.3-1.2-2-3-2-5V19.5Z" fill="#fff"/>
+  <circle cx="25" cy="29" r="2.4" fill="#0F766E"/>
+  <circle cx="32" cy="29" r="2.4" fill="#0F766E"/>
+  <circle cx="39" cy="29" r="2.4" fill="#0F766E"/>
+  <path d="M49 8l1.8 4.2L55 14l-4.2 1.8L49 20l-1.8-4.2L43 14l4.2-1.8L49 8Z" fill="#CCFBF1"/>
+</svg>
