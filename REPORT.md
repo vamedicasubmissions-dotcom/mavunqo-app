@@ -1,7 +1,7 @@
 # MAVUNQO — Project Owner Report (`REPORT.md`)
 
 ## 1. Overall Project Status
-- **T-019 merchant packing support:** Food-order cards now provide item-specific packaging guidance at packing time, helping staff preserve crispness, prevent leaks, separate temperatures, and improve delivery quality. Auto mode stops after five orders, while owners may keep it always on or turn it off.
+- **T-019 adaptive business coaching:** Every industry receives category-specific operational guidance on the merchant dashboard, including massage/wellness, tours, lodging, legal, veterinary, auto, home services, events, retail, and food. On the tenth Auto visit, owners are asked whether to keep the coach always on before it eases back; Auto/Always On/Off remains available. Food orders additionally receive item-specific packing guidance.
 - **T-018 verified storefront cleanup:** Production seed storefronts are limited to the three owner-verified businesses: Nelfa López García, Clara Light Spa, and Make It Happen Tours. Eighteen unverified/demo storefronts are omitted from fresh production databases and safely suspended on legacy reseeds; private real-business outreach leads remain available and are labeled as unapproved prospects. All 47 isolated tests pass.
 - **T-017 storefront service imagery:** Every storefront now separates the merchant portrait from the large hero. Heroes depict the service/category instead; Nelfa has massage-and-rehabilitation equipment, while the massage-only listings use a dedicated spa-treatment scene.
 - **T-016 storefront portrait frame:** Reduced the orange portrait outline by half, from 3 px to 1.5 px, for a subtler header treatment.

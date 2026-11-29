@@ -243,6 +243,111 @@
     }
 
     let activeBusinessId = null;
+    const industryCoachVisitsCounted = new Set();
+
+    function getIndustryGuidance(categorySlug) {
+      const guides = {
+        'dining-food': [
+          'Confirm every item, modifier, allergy note, quantity, and delivery timing before preparation begins.',
+          'Separate raw and ready-to-eat work, use clean food-grade packaging, and hold hot and cold items appropriately under local food-safety rules.',
+          'Perform a final item, seal, utensil, and customer-name check before handoff; order cards provide food-specific packing advice.'
+        ],
+        'groceries-colmados': [
+          'Check quantity, brand or approved substitute, expiration date, and package condition before bagging.',
+          'Separate chemicals from food and isolate chilled, frozen, fragile, and heavy items.',
+          'Confirm substitutions and the final receipt with the customer before dispatch.'
+        ],
+        'massage-wellness': [
+          'Confirm the requested service, informed consent, comfort preferences, and any conditions the client wants the trained provider to consider before starting.',
+          'Use fresh linens for every client, disinfect reusable surfaces and tools, and protect privacy during setup, treatment, and mobile visits.',
+          'Document the service delivered and give simple aftercare within the provider’s training; refer concerns outside that scope to an appropriate licensed professional.'
+        ],
+        'health-wellness': [
+          'Confirm client identity, consent, service scope, and relevant information before care begins.',
+          'Follow professional sanitation, privacy, documentation, and local licensing requirements.',
+          'Use clear aftercare instructions and escalate anything outside the provider’s qualified scope.'
+        ],
+        'beauty-personal-care': [
+          'Sanitize stations and reusable tools between every client; use single-use items only once.',
+          'Confirm allergies, sensitivities, and the exact requested result before applying products.',
+          'Photograph or document the agreed style when permitted, then give concise aftercare instructions.'
+        ],
+        'tours-activities': [
+          'Confirm pickup point, participant count, ages, accessibility needs, and emergency contact before departure.',
+          'Give a short safety briefing, verify required equipment, and communicate weather or route changes early.',
+          'Reconfirm inclusions, exclusions, timing, and return transportation so guests know exactly what to expect.'
+        ],
+        'hospitality-tourism': [
+          'Reconfirm arrival time, access instructions, guest count, and special requests before check-in.',
+          'Use a documented room-readiness checklist covering cleanliness, water, power, locks, linens, and Wi-Fi.',
+          'Send one clear contact method for problems and record resolution notes for the next shift.'
+        ],
+        'legal-lawyers': [
+          'Confirm identity and conflicts before discussing confidential case details.',
+          'Define scope, fees, required documents, and next deadlines in writing; do not promise an outcome.',
+          'Keep client documents access-controlled and send a short written recap after each material step.'
+        ],
+        'veterinary-pet-care': [
+          'Confirm the animal, owner, symptoms, medications, and emergency contact before service.',
+          'Separate animals safely, sanitize surfaces and equipment, and document treatment or handling instructions.',
+          'Give clear warning signs and follow-up steps, referring urgent concerns to the appropriate veterinary professional.'
+        ],
+        'auto-transport': [
+          'Photograph vehicle condition and confirm the approved work, estimate, and authorization before starting.',
+          'Protect keys and customer property, label removed parts, and record parts and labor used.',
+          'Complete a final safety check and explain completed work, remaining risks, and warranty terms.'
+        ],
+        'transportation-rentals': [
+          'Verify driver or renter identity, route or rental terms, vehicle condition, and emergency contact.',
+          'Record fuel, damage, mileage, safety equipment, and handoff photos before departure.',
+          'Confirm pickup/return timing, payment terms, and what to do after a delay, breakdown, or incident.'
+        ],
+        'home-services': [
+          'Confirm the exact work area, access, price range, and who may approve additional work.',
+          'Protect floors and belongings, photograph before/after condition, and keep tools safely controlled.',
+          'Explain completed work, cleanup, maintenance needs, and any unresolved safety concern before leaving.'
+        ],
+        'events-catering': [
+          'Reconfirm guest count, timeline, venue access, power, weather backup, and responsible contacts.',
+          'Use a written setup and breakdown checklist with ownership for every critical item.',
+          'Document last-minute changes and complete a final safety and inventory check before guests arrive.'
+        ],
+        'clothing-fashion': [
+          'Confirm size, color, quantity, alterations, pickup timing, and return terms before payment.',
+          'Inspect and photograph high-value items before handoff or delivery.',
+          'Package garments cleanly and protect them from moisture, crushing, and color transfer.'
+        ],
+        'professional-services': [
+          'Define the deliverable, deadline, price, decision maker, and revision limits in writing.',
+          'Protect client information and keep a dated record of approvals and changes.',
+          'Send a concise completion recap with next actions and the correct support contact.'
+        ]
+      };
+      return guides[categorySlug] || [
+        'Confirm the customer’s request, price, timing, and contact details before beginning.',
+        'Use a repeatable quality and safety checklist appropriate to the service.',
+        'Document completion, explain next steps, and record any follow-up needed.'
+      ];
+    }
+
+    function shouldShowIndustryCoach(bizId) {
+      const mode = getPackingCoachMode(bizId);
+      if (mode === 'off') return false;
+      if (mode === 'always') return true;
+      const key = `mavunqo_business_coach_visits_${bizId}`;
+      let visits = parseInt(localStorage.getItem(key) || '0', 10) || 0;
+      if (!industryCoachVisitsCounted.has(bizId)) {
+        visits += 1;
+        localStorage.setItem(key, String(visits));
+        industryCoachVisitsCounted.add(bizId);
+      }
+      return visits <= 10;
+    }
+
+    function isIndustryCoachFinalAutoVisit(bizId) {
+      if (getPackingCoachMode(bizId) !== 'auto') return false;
+      return (parseInt(localStorage.getItem(`mavunqo_business_coach_visits_${bizId}`) || '0', 10) || 0) === 10;
+    }
 
     async function loadDashboard() {
       try {
@@ -296,6 +401,8 @@
 
         const contacts = await cntRes.json();
         const catalog = await catRes.json();
+        const industryCoachTips = shouldShowIndustryCoach(b.id) ? getIndustryGuidance(b.category_slug) : [];
+        const industryCoachFinalVisit = isIndustryCoachFinalAutoVisit(b.id);
 
         let statusBadge = "";
         if (b.status === "approved") {
@@ -410,15 +517,25 @@
               <span id="pendingOrdersCount_${b.id}" style="background: #2563eb; color: #fff; font-size: 0.75rem; padding: 2px 8px; border-radius: 9999px; font-weight: 800;">0 New</span>
             </div>
             <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; font-size: 0.82rem; color: #92400e; line-height: 1.45;">
-              <strong style="display: block; margin-bottom: 0.35rem;">📦 MAVUNQO Packing Coach</strong>
+              <strong style="display: block; margin-bottom: 0.35rem;">✨ MAVUNQO Business Coach</strong>
               <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-                <span>Item-specific tips appear on incoming orders. Auto mode stops after five distinct orders.</span>
+                <span>Industry guidance eases back after ten dashboard visits. Food orders also receive item-specific packing tips.</span>
                 <select id="packingCoachMode_${b.id}" onchange="setPackingCoachMode('${b.id}', this.value);" style="border:1px solid #f59e0b; border-radius:6px; padding:4px 7px; background:#fff; color:#78350f; font-weight:700;">
-                  <option value="auto">Auto — first 5 orders</option>
+                  <option value="auto">Auto — first 10 visits</option>
                   <option value="always">Always on</option>
                   <option value="off">Off</option>
                 </select>
               </div>
+              ${industryCoachTips.length ? `<div style="margin-top:8px;">${industryCoachTips.map(tip => `<div>• ${tip}</div>`).join('')}</div>` : `<div style="margin-top:8px; color:#a16207;">Auto guidance is complete. Choose “Always on” whenever you want it shown for staff.</div>`}
+              ${industryCoachFinalVisit ? `
+                <div style="margin-top:10px; padding-top:9px; border-top:1px solid #fde68a; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                  <strong>This is the final Auto lesson. Keep the coach for your staff?</strong>
+                  <span style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm" onclick="setPackingCoachMode('${b.id}', 'always');" style="background:#0f766e; color:#fff; border:none;">Keep Coach Always On</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="setPackingCoachMode('${b.id}', 'auto');">Let Auto Finish</button>
+                  </span>
+                </div>
+              ` : ''}
             </div>
             <div id="ordersList_${b.id}">
               <p style="color: var(--text-muted); font-size: 0.95rem;">Checking for orders...</p>
@@ -1163,7 +1280,7 @@
       let seen = [];
       try { seen = JSON.parse(localStorage.getItem(key) || '[]'); } catch (_) { seen = []; }
       if (seen.includes(orderId)) return true;
-      if (seen.length >= 5) return false;
+      if (seen.length >= 10) return false;
       seen.push(orderId);
       localStorage.setItem(key, JSON.stringify(seen));
       return true;
