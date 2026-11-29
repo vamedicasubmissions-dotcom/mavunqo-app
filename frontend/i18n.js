@@ -1,8 +1,8 @@
 // Mavunqo Bilingual Language Catalog & Client Store
 const i18n = {
   en: {
-    brand_subtitle: "Local Business Directory",
-    nav_home: "Directory",
+    brand_subtitle: "Local Services & Delivery",
+    nav_home: "Explore",
     nav_register: "List Your Business",
     nav_login: "Business Sign In",
     nav_admin: "Admin Portal",

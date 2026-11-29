@@ -3365,22 +3365,43 @@ class MavunqoService:
             u = conn.execute("SELECT role FROM users WHERE id = ?", (user_id,)).fetchone()
             if not u or u["role"] not in ("admin", "manager", "staff"):
                 raise PermissionError("Staff or admin access required.")
+            is_staff = u["role"] == "staff"
             if status and status != "all":
-                rows = conn.execute(
-                    """SELECT l.*, u.full_name AS assigned_name
-                       FROM outreach_leads l
-                       LEFT JOIN users u ON l.assigned_to = u.id
-                       WHERE l.status = ?
-                       ORDER BY l.updated_at DESC""",
-                    (status,),
-                ).fetchall()
+                if is_staff:
+                    rows = conn.execute(
+                        """SELECT l.*, u.full_name AS assigned_name
+                           FROM outreach_leads l
+                           LEFT JOIN users u ON l.assigned_to = u.id
+                           WHERE l.status = ? AND l.assigned_to = ?
+                           ORDER BY l.updated_at DESC""",
+                        (status, user_id),
+                    ).fetchall()
+                else:
+                    rows = conn.execute(
+                        """SELECT l.*, u.full_name AS assigned_name
+                           FROM outreach_leads l
+                           LEFT JOIN users u ON l.assigned_to = u.id
+                           WHERE l.status = ?
+                           ORDER BY l.updated_at DESC""",
+                        (status,),
+                    ).fetchall()
             else:
-                rows = conn.execute(
-                    """SELECT l.*, u.full_name AS assigned_name
-                       FROM outreach_leads l
-                       LEFT JOIN users u ON l.assigned_to = u.id
-                       ORDER BY l.updated_at DESC"""
-                ).fetchall()
+                if is_staff:
+                    rows = conn.execute(
+                        """SELECT l.*, u.full_name AS assigned_name
+                           FROM outreach_leads l
+                           LEFT JOIN users u ON l.assigned_to = u.id
+                           WHERE l.assigned_to = ?
+                           ORDER BY l.updated_at DESC""",
+                        (user_id,),
+                    ).fetchall()
+                else:
+                    rows = conn.execute(
+                        """SELECT l.*, u.full_name AS assigned_name
+                           FROM outreach_leads l
+                           LEFT JOIN users u ON l.assigned_to = u.id
+                           ORDER BY l.updated_at DESC"""
+                    ).fetchall()
             return [dict(r) for r in rows]
 
     def create_outreach_lead(self, user_id: str, data: dict):

@@ -2,12 +2,13 @@
 MAVUNQO.COM — NO-FADE & KEEP-COOL APPAREL MANUFACTURING SPECIFICATION
 ========================================================================
 
-1. FABRIC SPECIFICATION (NO-FADE + KEEP-COOL IN CARIBBEAN SUN)
+1. GARMENT STYLE & FABRIC (CREWNECK T-SHIRTS ONLY — NO POLOS / NO COLLARS)
 ------------------------------------------------------------------------
+- Style: Crewneck Short-Sleeve T-Shirts & Lightweight Tactical Vests ONLY (NO polos or collars — designed for maximum airflow in Caribbean heat).
 - Do NOT use 100% cotton (standard black cotton fades in UV sunlight and holds sweat).
-- Primary Shirt / Polo Fabric:
-  * Solution-Dyed (Dope-Dyed) Cationic Micro-Mesh Birdseye Pique Polyester (92% Cationic Polyester / 8% Spandex).
-  * Weight: 150–165 GSM (lightweight, breathable, quick-dry moisture-wicking).
+- Primary Crewneck T-Shirt Fabric:
+  * Solution-Dyed (Dope-Dyed) Cationic Micro-Mesh Performance Polyester (92% Cationic Polyester / 8% Spandex).
+  * Weight: 145–160 GSM (ultra-lightweight, breathable, quick-dry moisture-wicking).
   * Cooling Finish: Coldblack® (or equivalent UV solar-heat-reflecting treatment) + laser-perforated underarm/side ventilation panels so jet-black fabric stays cool in direct tropical sun.
   * Colorfastness: UPF 50+ UV resistance; ISO 105-B02 lightfastness Grade 4.5+ and wash/perspiration colorfastness Grade 4.5–5.0 (guaranteed non-fading jet black).
 - Tactical Courier Vest Fabric:
@@ -18,10 +19,10 @@ MAVUNQO.COM — NO-FADE & KEEP-COOL APPAREL MANUFACTURING SPECIFICATION
 - Exact Brand Spelling: MAVUNQO / MAVUNQO.COM (Strictly with a "Q" — NEVER "G").
 - Master Artwork Files to Use for Production:
   * Master Emblem: logo.jpg / logo.svg (Official Palm-Arch M & Sun)
-  * Master Wordmark: logo_wordmark.svg / logo_wordmark.jpg
+  * Master Wordmark: logo_wordmark.svg
   * Master QR Badge: 4_MASTER_BADGE_ARTWORK.jpg / qr_sticker_mavunqo.svg
   * Master Moto Decal: moto_sticker_mavunqo.svg / moto_sticker_mavunqo.jpg
-- Front Left Chest Badge (Polos, Tees, Vests):
+- Front Left Chest Badge (Crewneck Tees & Vests):
   * 3D Molded PVC / Vulcanized Silicone Rubber Patch (color-injected solid silicone—not surface-printed—so white, deep teal #116B62, golden amber #F3A64A, and jet black never fade, peel, or crack).
   * Application: Industrial TPU heat-press adhesive + stitched perimeter channel (wash-tested 200+ cycles).
 - Back Hem & Full Back QR Badge:
@@ -29,7 +30,8 @@ MAVUNQO.COM — NO-FADE & KEEP-COOL APPAREL MANUFACTURING SPECIFICATION
 
 3. RESUMEN PARA PROVEEDOR (ESPAÑOL)
 ------------------------------------------------------------------------
-- Tela (Polos y Camisetas): Poliéster catiónico micro-mesh (ojo de perdiz / piqué ligero) teñido en solución (Solution-Dyed, 92% poliéster / 8% spandex, 150–165 GSM) con acabado reflectante de calor UV (UPF 50+) que NO se destiñe con el sol, sudor ni lavadas y se mantiene fresco.
+- Estilo: Camisetas cuello redondo (Crewneck T-Shirts) y chalecos ligeros ÚNICAMENTE (SIN cuello tipo polo, para máxima frescura en el calor del Caribe).
+- Tela (Camisetas): Poliéster catiónico micro-mesh ultraligero teñido en solución (Solution-Dyed, 92% poliéster / 8% spandex, 145–160 GSM) con acabado reflectante de calor UV (UPF 50+) que NO se destiñe con el sol, sudor ni lavadas y se mantiene fresco.
 - Parche Frontal (Pecho): Parche de goma de silicona / PVC moldeado en 3D con el logo oficial de MAVUNQO (M con palma y sol) y código QR de alto contraste, cosido en el borde y termosellado.
 - Espalda / Ruedo: Transferencia térmica de silicona mate de alta densidad.
 - Ortografía exacta: MAVUNQO / MAVUNQO.COM (con "Q", nunca con "G").

@@ -40,7 +40,7 @@ def seed_database(db_path: str):
     # 1b. Two-Person Outreach Staff Accounts
     staff_pw = os.environ.get("MAVUNQO_STAFF_PASSWORD", "").strip() or "StaffPass2026!"
     for sid, semail, sname in [
-        ("user_staff_1", "staff1@mavunqo.com", "Outreach Rep 1 (+1-809-859-6776)"),
+        ("user_staff_1", "staff1@mavunqo.com", "Outreach Rep 1 (+1-809-702-8154)"),
         ("user_staff_2", "staff2@mavunqo.com", "Outreach Rep 2 (+1-849-753-8154)"),
     ]:
         cur.execute("SELECT id FROM users WHERE email = ?", (semail,))
@@ -54,7 +54,7 @@ def seed_database(db_path: str):
             cur.execute("UPDATE users SET full_name = ? WHERE email = ?", (sname, semail))
 
     cur.execute(
-        "INSERT OR REPLACE INTO platform_settings (key, value) VALUES ('staff1_whatsapp_phone', '+1-809-859-6776')"
+        "INSERT OR REPLACE INTO platform_settings (key, value) VALUES ('staff1_whatsapp_phone', '+1-809-702-8154')"
     )
     cur.execute(
         "INSERT OR REPLACE INTO platform_settings (key, value) VALUES ('staff2_whatsapp_phone', '+1-849-753-8154')"
