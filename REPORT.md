@@ -1,6 +1,7 @@
 # MAVUNQO — Project Owner Report (`REPORT.md`)
 
 ## 1. Overall Project Status
+- **T-021 insurance partnership leads:** Three regulator-listed insurers—Seguros Reservas, Seguros Universal, and Humano Seguros—are now private, rep-assigned outreach prospects. They are not public listings. The sales guide transparently offers a six-month free referral pilot, explains the later optional advertising invitation, and requires provider-controlled insurance activity plus privacy-safe referral measurement.
 - **T-019 adaptive business coaching:** Every industry receives category-specific operational guidance on the merchant dashboard, including massage/wellness, tours, lodging, legal, veterinary, auto, home services, events, retail, and food. On the tenth Auto visit, owners are asked whether to keep the coach always on before it eases back; Auto/Always On/Off remains available. Food orders additionally receive item-specific packing guidance.
 - **T-018 verified storefront cleanup:** Production seed storefronts are limited to the three owner-verified businesses: Nelfa López García, Clara Light Spa, and Make It Happen Tours. Eighteen unverified/demo storefronts are omitted from fresh production databases and safely suspended on legacy reseeds; private real-business outreach leads remain available and are labeled as unapproved prospects. All 47 isolated tests pass.
 - **T-017 storefront service imagery:** Every storefront now separates the merchant portrait from the large hero. Heroes depict the service/category instead; Nelfa has massage-and-rehabilitation equipment, while the massage-only listings use a dedicated spa-treatment scene.
@@ -23,6 +24,8 @@
 - **Checkout & Order Status:** Zelle and Wise instructions preserved; chargeback and `Standard (80%)` wording removed.
 
 ## 3. Incomplete Features & Known Bugs
+- **Reusable referral automation (T-022):** The insurance provider leads and rep guidance are ready, but no consumer referral pass, provider-confirmation flow, or automatic customer feedback is live. The planned engine will support insurance, vehicle dealerships, and other sectors that Dominicans use regularly, expanding from observed local behavior rather than a fixed category list and applying category-specific privacy rules. Build only after partner selection, written data terms, and explicit approval for any schema change.
+- **Digital services discovery (T-023):** Sales reps may raise a low-priority option for MAVUNQO to reproduce a provider's existing customer process digitally through an official link or approved API. This is not a payment-processing commitment: provider rules and payment destinations remain unchanged, and no integration proceeds without a separate agreement and required approval.
 - **Live UI Bugs (from browser QA):**
   - Landing page `/` shows no business cards until a category or search is clicked.
   - `AI Concierge` floating button overlaps `Admin Portal` footer link.

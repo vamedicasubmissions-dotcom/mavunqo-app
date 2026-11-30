@@ -1460,6 +1460,84 @@ def seed_database(db_path: str, include_unverified_test_fixtures: bool = False):
             (lid, bname, phone, cat, town, cname, rep_id),
         )
 
+    # Private partnership prospects only. These authorized Dominican insurers must
+    # be contacted and approved by the owner before any public MAVUNQO placement.
+    insurance_outreach_starter = [
+        (
+            "lead_insurance_seguros_reservas",
+            "Seguros Reservas, S.A.",
+            "+1-809-960-5222",
+            "Santo Domingo",
+            "Respaldo Migratorio / Salud Internacional partnerships",
+            "user_staff_1",
+            "SIS-authorized insurer; RNC 101874503. Research source: official SIS authorized-insurer record. "
+            "Relevant products: Respaldo Migratorio for foreigners residing in the DR, Salud Internacional, "
+            "and Viajes Reservas. Offer a transparent six-month no-cost MAVUNQO referral pilot for visitors "
+            "and expats: no policy-sale commission and no automatic renewal. Explain upfront that MAVUNQO's "
+            "goal is to prove referral value, then invite the provider to purchase advertising after the pilot; "
+            "the provider may decline and any advertising requires a separate agreement. Explain that referrals "
+            "would be counted with a non-medical MAVUNQO QR/pass code presented to the provider and confirmed by "
+            "the provider. Ask the provider to confirm referral outcomes (contacted, quoted, purchased, declined, "
+            "or unknown), and explain that visitors may also provide optional yes/no feedback. Do not share "
+            "diagnoses, medical records, premiums, policy details, or claims with MAVUNQO. Confirm "
+            "current authorization, inbound short-stay eligibility, languages, referral recognition, privacy, "
+            "and provider-managed quotes, premiums, policies, and claims. Outreach prospect — not an approved Mavunqo partner or public storefront; "
+            "do not publish before owner selection and written provider agreement. "
+            "Product: https://www.segurosreservas.com/seguros/seguros-de-personas/respaldo-migratorio",
+        ),
+        (
+            "lead_insurance_seguros_universal",
+            "Seguros Universal, S.A.",
+            "+1-809-544-7111",
+            "Santo Domingo",
+            "Travel / International Health partnerships",
+            "user_staff_2",
+            "SIS-authorized insurer; RNC 101001941. Research source: official SIS authorized-insurer record. "
+            "Relevant products: Viajeros (Elite, Essential, and Larga Estadía) and international health. Ask "
+            "whether coverage can serve inbound visitors or expats in the DR and offer a transparent six-month "
+            "no-cost MAVUNQO referral pilot: no policy-sale commission and no automatic renewal. Explain upfront "
+            "that MAVUNQO's goal is to prove referral value, then invite the provider to purchase advertising after "
+            "the pilot; the provider may decline and any advertising requires a separate agreement. Explain that "
+            "referrals would be counted with a non-medical MAVUNQO QR/pass code presented to the provider and "
+            "confirmed by the provider. Ask the provider to confirm referral outcomes (contacted, quoted, "
+            "purchased, declined, or unknown), and explain that visitors may also provide optional yes/no feedback. "
+            "Do not share diagnoses, medical records, premiums, policy details, or claims with MAVUNQO. Confirm current "
+            "authorization, eligibility, languages, referral recognition, "
+            "privacy, and provider-managed quotes, premiums, policies, and claims. Outreach prospect — not an approved Mavunqo partner or public storefront; "
+            "only; do not publish before owner selection and written provider agreement. "
+            "Product: https://www.segurosuniversal.com.do/tus-viajes/viajeros/",
+        ),
+        (
+            "lead_insurance_humano",
+            "Humano Seguros, S.A.",
+            "+1-809-476-3535",
+            "Santo Domingo",
+            "Travel / Global Health partnerships",
+            "user_staff_1",
+            "SIS-authorized insurer; RNC 102017174. Research source: official SIS authorized-insurer record. "
+            "Relevant products: Seguro de Viaje and Global Health international plans. Ask whether coverage can "
+            "serve inbound visitors, short-term visitors, or expats in the DR and offer a transparent six-month "
+            "no-cost MAVUNQO referral pilot: no policy-sale commission and no automatic renewal. Explain upfront "
+            "that MAVUNQO's goal is to prove referral value, then invite the provider to purchase advertising after "
+            "the pilot; the provider may decline and any advertising requires a separate agreement. Explain that "
+            "referrals would be counted with a non-medical MAVUNQO QR/pass code presented to the provider and "
+            "confirmed by the provider. Ask the provider to confirm referral outcomes (contacted, quoted, "
+            "purchased, declined, or unknown), and explain that visitors may also provide optional yes/no feedback. "
+            "Do not share diagnoses, medical records, premiums, policy details, or claims with MAVUNQO. Confirm current "
+            "authorization, eligibility, languages, referral recognition, "
+            "privacy, and provider-managed quotes, premiums, policies, and claims. Outreach prospect — not an approved Mavunqo partner or public storefront; "
+            "only; do not publish before owner selection and written provider agreement. "
+            "Product: https://humanoseguros.com/seguros-mi-salud/",
+        ),
+    ]
+    for lid, bname, phone, town, cname, rep_id, notes in insurance_outreach_starter:
+        cur.execute(
+            """INSERT OR IGNORE INTO outreach_leads (
+                id, business_name, phone, category, town, contact_name, status, assigned_to, notes
+            ) VALUES (?, ?, ?, 'Insurance & Visitor Services', ?, ?, 'new', ?, ?)""",
+            (lid, bname, phone, town, cname, rep_id, notes),
+        )
+
     if not include_unverified_test_fixtures:
         legacy_unverified_ids = sorted(
             UNVERIFIED_SEED_BUSINESS_IDS.intersection(preexisting_business_ids)

@@ -70,12 +70,14 @@
           <option value="Massage & Spa">Massage & Spa</option>
           <option value="Supermarket / Pharmacy">Supermarket / Pharmacy</option>
           <option value="Car / Auto">Car / Auto</option>
+          <option value="Insurance & Visitor Services">Insurance & Visitor Services</option>
         </select>
         <select id="ldTown" class="input-field">
           <option value="Sosúa">Sosúa</option>
           <option value="Cabarete">Cabarete</option>
           <option value="Puerto Plata">Puerto Plata</option>
           <option value="Montellano">Montellano</option>
+          <option value="Santo Domingo">Santo Domingo</option>
         </select>
         <input id="ldContact" class="input-field" placeholder="Owner / Contact Name">
         <button type="submit" class="btn btn-primary" style="font-weight:800;">Add Lead</button>
@@ -136,6 +138,26 @@
           <li><strong>Supply-Chain Chain-Reaction (All Clients):</strong> Whenever any business signs up (hotel, restaurant, tour, or supplier), ask for their top suppliers/distributors—and when you sign that supplier, ask for <em>their</em> suppliers too—adding each one as a new lead right here.</li>
           <li><strong>Fast-Momentum Priority Order:</strong> (1) Busy restaurants &amp; delivery colmados (repeat orders), (2) Hotels, villa hosts &amp; Airbnb managers (QR code in lobby/rooms funnels dozens of guests), (3) Excursion &amp; massage operators. If they already have a system, pitch MAVUNQO as a free extra sales channel alongside it.</li>
         </ul>
+      </div>
+    </details>
+
+    <!-- Insurance Provider Qualification Guide -->
+    <details style="background:#fff; border:1px solid var(--border); border-radius:12px; padding:0.85rem 1rem; margin-bottom:1.25rem;">
+      <summary style="font-weight:850; font-size:0.92rem; cursor:pointer;">🛡️ Visitor & Expat Insurance Provider Qualification Guide</summary>
+      <div style="margin-top:0.75rem; font-size:0.84rem; line-height:1.5; color:var(--text-secondary);">
+        <p style="margin-bottom:0.5rem;"><strong>Opening:</strong> “MAVUNQO helps visitors and expatriates find trusted services in the Dominican Republic. We are evaluating two or three licensed insurers for a six-month referral pilot at no cost. There is no commission on policy sales and no automatic renewal. Your company would control every quote, payment, policy, and claim. We want to be transparent: our goal is to prove the value of MAVUNQO referrals, then invite you to advertise through us after the pilot. You may decline, and any advertising would require a separate agreement.”</p>
+        <p style="margin-bottom:0.5rem;"><strong>How tracking works:</strong> MAVUNQO gives an interested visitor a non-medical referral pass with a short code or QR. The visitor presents it to the insurer, and the insurer confirms that the referral arrived. The provider later marks only the outcome: contacted, quoted, purchased, declined, or unknown. MAVUNQO may also ask the visitor whether they reached the provider, received a quote, or purchased, with Yes, No, and Prefer Not to Say choices. Both sides compare totals; MAVUNQO does not receive diagnoses, medical records, premiums, policy details, or claims information.</p>
+        <p style="margin-bottom:0.35rem;"><strong>Ask and record:</strong></p>
+        <ol style="margin-left:1.2rem; margin-bottom:0.75rem;">
+          <li>Are you currently authorized by the Superintendencia de Seguros, and what authorization information should MAVUNQO display?</li>
+          <li>Which products cover tourists arriving in the DR, short-term visitors, and expatriates already living here?</li>
+          <li>What stay lengths, ages, exclusions, waiting periods, and pre-existing-condition rules apply?</li>
+          <li>Can customers receive help in English, Spanish, and French, and what are the official sales and claims contacts?</li>
+          <li>Will you recognize a MAVUNQO referral code or QR pass without sharing medical information with MAVUNQO?</li>
+          <li>Can you confirm the referral outcome monthly—contacted, quoted, purchased, declined, or unknown—using only the pass code?</li>
+          <li>Will you approve the exact coverage wording, logo, links, privacy language, and disclaimer before anything is published?</li>
+        </ol>
+        <p><strong>Do not promise coverage or pricing.</strong> Mark the lead Interested only after confirming product fit. No provider goes public until the owner selects it and a written provider agreement is approved.</p>
       </div>
     </details>
 
@@ -227,7 +249,11 @@
       }
       list.innerHTML = leads.map(l => {
         const digits = (l.phone || "").replace(/[^0-9]/g, "");
-        const waText = encodeURIComponent(`Hola ${l.contact_name || l.business_name}! Somos de MAVUNQO.com en ${l.town}. Queremos ayudarles a recibir más pedidos y reservas de turistas sin costo fijo. Regístrense en 2 minutos aquí: https://mavunqo.com/register`);
+        const isInsuranceProspect = l.category === "Insurance & Visitor Services";
+        const message = isInsuranceProspect
+          ? `Hola ${l.contact_name || l.business_name}. Somos MAVUNQO.com, una plataforma para visitantes, expatriados y negocios en República Dominicana. Queremos conversar sobre un piloto de referidos de seis meses sin costo, sin comisión por póliza ni renovación automática, para orientar tráfico interesado a un proveedor asegurador autorizado. El proveedor mantendría control total de cotización, pago, póliza y reclamaciones. Los referidos se contarían con un pase MAVUNQO no médico, mediante código corto o QR, que el cliente presenta y el proveedor confirma; MAVUNQO no recibiría diagnósticos, expedientes médicos ni detalles de pólizas. Queremos ser transparentes: nuestra meta es demostrar el valor de los referidos y luego invitarles a anunciarse con MAVUNQO. Ustedes pueden declinar; cualquier publicidad futura requeriría un acuerdo separado.`
+          : `Hola ${l.contact_name || l.business_name}! Somos de MAVUNQO.com en ${l.town}. Queremos ayudarles a recibir más pedidos y reservas de turistas sin costo fijo. Regístrense en 2 minutos aquí: https://mavunqo.com/register`;
+        const waText = encodeURIComponent(message);
         return `
           <div style="background:#fff; border:1px solid var(--border); border-radius:14px; padding:1rem; margin-bottom:0.85rem;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.5rem;">
@@ -239,7 +265,7 @@
             </div>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.65rem;">
               <a href="tel:${l.phone}" class="btn btn-sm btn-primary" style="font-weight:800;">📞 Call ${l.phone}</a>
-              <a href="https://wa.me/${digits}?text=${waText}" target="_blank" class="btn btn-sm btn-outline" style="font-weight:800; color:#15803d; border-color:#86efac;">💬 WhatsApp Pitch + Form</a>
+              <a href="https://wa.me/${digits}?text=${waText}" target="_blank" class="btn btn-sm btn-outline" style="font-weight:800; color:#15803d; border-color:#86efac;">💬 ${isInsuranceProspect ? 'Partnership Intro' : 'WhatsApp Pitch + Form'}</a>
             </div>
             <div style="display:flex; gap:0.4rem; flex-wrap:wrap; align-items:center;">
               <input id="note_${l.id}" class="input-field" placeholder="Call notes..." value="${(l.notes || '').replace(/"/g, '&quot;')}" style="flex:1; min-width:160px; padding:0.35rem 0.6rem; font-size:0.82rem;">
