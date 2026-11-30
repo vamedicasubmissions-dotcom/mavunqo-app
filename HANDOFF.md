@@ -90,3 +90,10 @@
 ## Known Issues & Instructions for Next Agent (Codex)
 - **Test Note:** Hiding `biz_sosua_villas` (`status='pending'`) causes 4 older tests in `backend/tests.py` (`TestMavunqoPhase1`) to fail if re-run against `seed.py` because they expect `sosua-ocean-view-villas` to be `approved`. Codex should review whether to move `biz_sosua_villas` into a test-only fixture in `backend/tests.py`.
 - **Do not** push to production or modify `mavunqo.db` without owner approval.
+
+## T-024 Expat Updates directory
+
+- `frontend/expat-updates.html` provides six official publisher links and an English and Spanish disclaimer. The homepage footer provides the entry point. The pilot area is Sosúa, Cabarete, and Puerto Plata.
+- The U.S., Canadian, and U.K. advisory pages were opened directly. The Dominican agency homepages blocked automated verification. Their official publications or agency listings identify the publishers, and the directory links to the agencies for manual consultation.
+- This first version shows links for manual consultation. A future alert feed still needs approved source access, source attribution, expiration and correction handling, and human review of uncertain reports. No schema change or production publication is included.
+- An HTML parser check confirmed six HTTPS publisher links in each language, both disclaimer sections, and the homepage link.
