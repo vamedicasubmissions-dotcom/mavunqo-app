@@ -800,8 +800,7 @@ body.ai-drawer-open .ai-concierge-pill {
   pointer-events: auto;
 }
 .ai-drawer-header {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.28) 0%, rgba(13, 148, 136, 0.92) 100%),
-              url('/frontend/uploads/heritage/fortaleza_puerto_plata.jpg') center/cover no-repeat;
+  background: url('/frontend/uploads/heritage/fortaleza_puerto_plata.jpg') center/cover no-repeat;
   color: #ffffff;
   padding: 1.05rem 1.2rem;
   display: flex;
