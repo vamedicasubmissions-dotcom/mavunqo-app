@@ -16,4 +16,4 @@ jobs:
         with:
           python-version: "3.13"
       - name: Run Backend Test Suite
-        run: python -m unittest backend.tests backend.test_http backend.test_phase2_requests backend.test_whatsapp_ordering backend.test_retired_placeholders backend.test_verified_public_storefronts backend.test_insurance_outreach_leads -v
+        run: python -m unittest backend.tests backend.test_http backend.test_phase2_requests backend.test_whatsapp_ordering backend.test_retired_placeholders backend.test_verified_public_storefronts backend.test_insurance_outreach_leads backend.test_whatsapp_onboarding -v

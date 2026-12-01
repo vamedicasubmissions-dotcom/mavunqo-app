@@ -560,6 +560,47 @@ CREATE INDEX IF NOT EXISTS idx_webhook_events_msg ON whatsapp_webhook_events(mes
 CREATE INDEX IF NOT EXISTS idx_tokens_order ON secure_order_tokens(order_id, purpose);
 CREATE INDEX IF NOT EXISTS idx_attributions_biz ON order_attributions(business_id, source);
 
+-- WhatsApp-first merchant onboarding. Answers intentionally exclude bank details,
+-- identity documents, contracts, and customer/employee personal data.
+CREATE TABLE IF NOT EXISTS merchant_onboarding_sessions (
+    id TEXT PRIMARY KEY,
+    phone_hash TEXT NOT NULL,
+    phone_masked TEXT NOT NULL,
+    lead_id TEXT REFERENCES outreach_leads(id),
+    business_id TEXT REFERENCES businesses(id),
+    assigned_rep_id TEXT REFERENCES users(id),
+    language TEXT NOT NULL DEFAULT 'es' CHECK(language IN ('en', 'es', 'fr')),
+    status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'paused', 'awaiting_approval', 'submitted', 'needs_rep_review')),
+    current_step INTEGER NOT NULL DEFAULT 0,
+    category_key TEXT,
+    answers_json TEXT NOT NULL DEFAULT '{}',
+    missing_fields_json TEXT NOT NULL DEFAULT '[]',
+    workflow_summary TEXT,
+    owner_approved BOOLEAN NOT NULL DEFAULT 0,
+    reminder_count INTEGER NOT NULL DEFAULT 0,
+    next_reminder_at TIMESTAMP,
+    last_message_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    submitted_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS merchant_onboarding_messages (
+    id TEXT PRIMARY KEY,
+    session_id TEXT NOT NULL REFERENCES merchant_onboarding_sessions(id) ON DELETE CASCADE,
+    direction TEXT NOT NULL CHECK(direction IN ('inbound', 'outbound')),
+    message_type TEXT NOT NULL DEFAULT 'text',
+    redacted_text TEXT NOT NULL,
+    delivery_status TEXT NOT NULL DEFAULT 'recorded',
+    provider_message_id TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_onboarding_phone_status ON merchant_onboarding_sessions(phone_hash, status);
+CREATE INDEX IF NOT EXISTS idx_onboarding_rep_status ON merchant_onboarding_sessions(assigned_rep_id, status);
+CREATE INDEX IF NOT EXISTS idx_onboarding_reminders ON merchant_onboarding_sessions(status, next_reminder_at);
+CREATE INDEX IF NOT EXISTS idx_onboarding_messages_session ON merchant_onboarding_messages(session_id, created_at);
+
 -- -------------------------------------------------------------
 -- Phase 2 Merchant Request Automation, Pins & Delivery Schema
 -- -------------------------------------------------------------

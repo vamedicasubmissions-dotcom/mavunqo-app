@@ -4,22 +4,73 @@ import time
 import json
 import re
 import uuid
+import os
+import urllib.request
+import urllib.error
 from typing import Dict, Any, Optional, Tuple, List
 from backend.db import get_connection
 from backend.redaction import hash_phone_number, mask_phone_number, generate_customer_alias, redact_text
 
-DEFAULT_APP_SECRET = "mavunqo_wa_webhook_secret_2026"
-
-def verify_webhook_signature(payload_bytes: bytes, signature_header: str, secret: str = DEFAULT_APP_SECRET) -> bool:
+def verify_webhook_signature(payload_bytes: bytes, signature_header: str, secret: str = "") -> bool:
     """
     Verify X-Hub-Signature-256 header from WhatsApp Business Platform (Meta).
     Header format: 'sha256=abcdef...'
     """
-    if not signature_header or not signature_header.startswith("sha256="):
+    if not secret or not signature_header or not signature_header.startswith("sha256="):
         return False
     received_hash = signature_header.split("sha256=")[1].strip()
     expected_hash = hmac.new(secret.encode("utf-8"), payload_bytes, hashlib.sha256).hexdigest()
     return hmac.compare_digest(received_hash, expected_hash)
+
+
+class WhatsAppCloudClient:
+    """Optional direct Meta Cloud API transport.
+
+    It remains disabled until both environment variables are configured. Tokens
+    are never logged or stored in SQLite.
+    """
+
+    def __init__(self, access_token: str = "", phone_number_id: str = "", graph_version: str = "v27.0"):
+        self.access_token = access_token or os.environ.get("MAVUNQO_WA_ACCESS_TOKEN", "").strip()
+        self.phone_number_id = phone_number_id or os.environ.get("MAVUNQO_WA_PHONE_NUMBER_ID", "").strip()
+        self.graph_version = graph_version
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.access_token and self.phone_number_id)
+
+    def send_text(self, to_phone: str, text: str) -> Dict[str, Any]:
+        if not self.configured:
+            return {"sent": False, "status": "not_configured"}
+        clean_to = re.sub(r"\D", "", to_phone or "")
+        if not clean_to or not text:
+            return {"sent": False, "status": "invalid_message"}
+        url = f"https://graph.facebook.com/{self.graph_version}/{self.phone_number_id}/messages"
+        payload = json.dumps({
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": clean_to,
+            "type": "text",
+            "text": {"preview_url": False, "body": text[:4096]},
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=payload,
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {self.access_token}",
+                "Content-Type": "application/json",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as response:
+                data = json.loads(response.read().decode("utf-8"))
+            message_id = ((data.get("messages") or [{}])[0]).get("id")
+            return {"sent": True, "status": "sent", "message_id": message_id}
+        except urllib.error.HTTPError as exc:
+            return {"sent": False, "status": "provider_error", "http_status": exc.code}
+        except Exception:
+            return {"sent": False, "status": "transport_error"}
 
 def record_and_check_idempotency(db_path: str, event_id: str, message_id: str, event_type: str, raw_payload: str) -> bool:
     """

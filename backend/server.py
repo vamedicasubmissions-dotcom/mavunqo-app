@@ -32,12 +32,19 @@ import socketserver
 import json
 import os
 import time
+import hmac
 import urllib.parse
 from .db import init_db
 from .auth import hash_password, verify_password, generate_token, verify_token
 from .service import MavunqoService
-from .whatsapp_gateway import verify_webhook_signature, record_and_check_idempotency, process_inbound_opt_keywords
+from .whatsapp_gateway import (
+    WhatsAppCloudClient,
+    verify_webhook_signature,
+    record_and_check_idempotency,
+    process_inbound_opt_keywords,
+)
 from .whatsapp_bot import WhatsAppOrderBot
+from .whatsapp_onboarding import WhatsAppOnboardingService
 from .whatsapp_ordering_service import WhatsAppOrderingService
 from .security_monitor import SecurityMonitor
 from .tokens_and_attribution import build_merchant_qr_link, generate_attribution_signature
@@ -51,6 +58,8 @@ FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
 service = MavunqoService(DB_PATH)
 wa_service = WhatsAppOrderingService(DB_PATH)
 wa_bot = WhatsAppOrderBot(DB_PATH)
+wa_onboarding = WhatsAppOnboardingService(DB_PATH)
+wa_cloud = WhatsAppCloudClient()
 security_monitor = SecurityMonitor(DB_PATH)
 
 class MavunqoRequestHandler(http.server.SimpleHTTPRequestHandler):
@@ -391,7 +400,10 @@ class MavunqoRequestHandler(http.server.SimpleHTTPRequestHandler):
             hub_mode = query.get("hub.mode", [""])[0]
             hub_challenge = query.get("hub.challenge", [""])[0]
             hub_token = query.get("hub.verify_token", [""])[0]
-            if hub_mode == "subscribe" and hub_token == "mavunqo_wa_verify_2026":
+            expected_token = os.environ.get("MAVUNQO_WA_VERIFY_TOKEN", "").strip()
+            if not expected_token:
+                return self.send_json({"error": "WhatsApp webhook is not configured"}, 503)
+            if hub_mode == "subscribe" and hmac.compare_digest(hub_token, expected_token):
                 self.send_response(200)
                 self.send_header("Content-Type", "text/plain")
                 self.end_headers()
@@ -1329,9 +1341,12 @@ class MavunqoRequestHandler(http.server.SimpleHTTPRequestHandler):
             payload_bytes = self.rfile.read(content_length)
             raw_payload = payload_bytes.decode("utf-8")
             sig_header = self.headers.get("X-Hub-Signature-256", "")
-            
-            # Verify signature if header present
-            if sig_header and not verify_webhook_signature(payload_bytes, sig_header):
+            app_secret = os.environ.get("MAVUNQO_WA_APP_SECRET", "").strip()
+
+            # Keep the live webhook disabled until Meta credentials are configured.
+            if not app_secret:
+                return self.send_json({"error": "WhatsApp webhook is not configured"}, 503)
+            if not verify_webhook_signature(payload_bytes, sig_header, app_secret):
                 return self.send_json({"error": "Invalid signature"}, 401)
                 
             try:
@@ -1361,7 +1376,24 @@ class MavunqoRequestHandler(http.server.SimpleHTTPRequestHandler):
             # Check opt keywords (STOP / START)
             opt_resp = process_inbound_opt_keywords(DB_PATH, from_phone, text_body)
             if opt_resp:
-                return self.send_json({"status": "opt_handled", "response": opt_resp})
+                delivery = wa_cloud.send_text(from_phone, opt_resp)
+                return self.send_json({"status": "opt_handled", "delivery": delivery.get("status")})
+
+            # Merchant onboarding takes precedence only after an explicit onboarding
+            # command or while the sender has an active onboarding session.
+            if wa_onboarding.should_handle(from_phone, text_body):
+                onboarding_result = wa_onboarding.handle_message(from_phone, text_body)
+                delivery = wa_cloud.send_text(from_phone, onboarding_result.get("response", ""))
+                return self.send_json({
+                    "status": "onboarding_processed",
+                    "onboarding_status": onboarding_result.get("status"),
+                    "delivery": delivery.get("status"),
+                })
+
+            bot_result = wa_bot.handle_message(from_phone, text_body)
+            reply = bot_result.get("text") or bot_result.get("response", "")
+            delivery = wa_cloud.send_text(from_phone, reply)
+            return self.send_json({"status": "processed", "delivery": delivery.get("status")})
                 
         # Simulator & Testing: Direct WhatsApp Bot Message (POST)
         if path == "/api/whatsapp/test-message":
@@ -1373,10 +1405,6 @@ class MavunqoRequestHandler(http.server.SimpleHTTPRequestHandler):
             
             bot_result = wa_bot.handle_message(from_phone, text_body)
             return self.send_json({"status": "processed", "bot": bot_result, "reply": bot_result.get("response", "")})
-
-            # Process via Grounded WhatsApp Bot
-            bot_result = wa_bot.handle_message(from_phone, text_body)
-            return self.send_json({"status": "processed", "bot": bot_result})
 
         # Confirm Secure Single-Use Order (POST)
         if path == "/api/orders/secure-checkout/confirm":

@@ -71,6 +71,7 @@ class TestHttpEndpoints(unittest.TestCase):
         _server.service.db_path = cls.db_path
         _server.wa_service.db_path = cls.db_path
         _server.wa_bot.db_path = cls.db_path
+        _server.wa_onboarding.db_path = cls.db_path
         _server.security_monitor.db_path = cls.db_path
         seed_database(cls.db_path, include_unverified_test_fixtures=True)
         seed_retired_placeholder_fixtures(cls.db_path)
@@ -81,6 +82,7 @@ class TestHttpEndpoints(unittest.TestCase):
         _server.service.db_path = cls._orig_db_path
         _server.wa_service.db_path = cls._orig_db_path
         _server.wa_bot.db_path = cls._orig_db_path
+        _server.wa_onboarding.db_path = cls._orig_db_path
         _server.security_monitor.db_path = cls._orig_db_path
         try:
             cls.temp_dir.cleanup()

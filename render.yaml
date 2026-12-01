@@ -12,3 +12,12 @@ services:
         generateValue: true
       - key: PYTHONUNBUFFERED
         value: "true"
+      # Configure these only during the separately approved Meta activation.
+      - key: MAVUNQO_WA_VERIFY_TOKEN
+        sync: false
+      - key: MAVUNQO_WA_APP_SECRET
+        sync: false
+      - key: MAVUNQO_WA_ACCESS_TOKEN
+        sync: false
+      - key: MAVUNQO_WA_PHONE_NUMBER_ID
+        sync: false
