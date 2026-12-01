@@ -1,6 +1,18 @@
 # MAVUNQO — Agent Handoff Log (`HANDOFF.md`)
 
 ## Latest Handoff
+- **Antigravity T-020 Independent Rehearsal (2026-12-01):** Executed full 9-checkpoint synthetic end-to-end rehearsal in an isolated `tempfile.TemporaryDirectory()` SQLite DB using in-process `MavunqoRequestHandler` (`.\py.bat "C:\Users\Yasuk\.gemini\antigravity\brain\5c38fdbe-84e6-4f60-9daa-592beca65249\scratch\t020_rehearsal.py"`):
+  1. **Public storefronts:** `GET /api/businesses` returned 200 with exactly 3 verified storefronts (`clara-light-spa`, `make-it-happen-tours`, `nelfa-lopez-terapia`).
+  2. **Unverified paths fail:** `GET /api/businesses/{sosua-ocean-view-villas,caribe-fix-auto,montellano-oasis-massage}` each returned 404; unverified `POST /api/requests` returned 400.
+  3. **Synthetic intake:** `POST /api/orders` (201) and `POST /api/requests` (201) succeeded against synthetic/verified fixtures.
+  4. **Merchant acceptance & customer status:** Order transitioned to `accepted` and request responded (`accept` with confirmed price 2500.0) -> `confirmed`; customer status tokens reflected both.
+  5. **Dispatcher assignment:** `GET /api/dispatcher/queue` (200) and `POST /api/dispatcher/assign` (200) assigned synthetic driver `drv_syn_1`.
+  6. **Driver PIN / jobs / cash:** `POST /api/driver/verify-pin` (200), `GET /api/driver/jobs` (200), `POST /api/driver/collect-cash` (200, 1100.0 DOP), and `POST /api/dispatcher/cash-handoff` (200) succeeded.
+  7. **Simulated payment & settlement:** `POST /api/dispatcher/verify-payment` (200), `GET /api/dispatcher/merchant-settlements` (200), and `POST /api/dispatcher/merchant-settlements/payout` (200) succeeded.
+  8. **Alert behavior:** `GET /api/admin/security-alerts` returned 403 anonymous and 200 admin with 6 payload sections.
+  9. **Business Coach:** Verified `Auto` / `Always on` / `Off` mode controls, 10-visit Auto cap (`=== 10`), and `Keep Coach Always On` / `Let Auto Finish` prompt in `frontend/dashboard.html`.
+  - No real businesses contacted, no charges created, no production DB writes, and no credentials exposed.
+- **Codex T-030 (2026-12-01):** Added `BUSINESS_WORKFLOW_TEMPLATE.md` as the reusable foundation for onboarding any client. Every business receives the same Common Core and supply-chain map; representatives then add the relevant product, service, regulated-service, distributor/wholesaler, referral, or industry module. The template covers upstream suppliers, internal operations, downstream customers, communications, exceptions, human escalation, an owner-approved Workflow Blueprint, and a completion checklist. Customer-facing forms are explicitly required to be fully Spanish/English, preserve answers when switching languages, and pass isolated usability comparisons of WhatsApp-link, conversational, voice-assisted, and representative-assisted completion before production activation. `README.md` links it. Documentation only: no client contact, application code, database, production system, push, or deployment changed.
 - **Antigravity T-007 (2026-12-01):** Fixed all four directory & checkout UI bugs locally:
   1. Initial landing page `/` now displays `#resultsSection` and loads approved business cards immediately below the Home Hub hero (`frontend/index.html`).
   2. `goHomeHub()`, `openCategoryView()`, `selectCity()`, and URL-param initialization now reset/sync `#resultsCityFilter` with `#locationSelect` so the city dropdown no longer stays stuck on `Cabarete` (`frontend/index.html`).

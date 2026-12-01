@@ -1,6 +1,7 @@
 # MAVUNQO — Project Owner Report (`REPORT.md`)
 
 ## 1. Overall Project Status
+- **T-030 business workflow template:** Added a reusable intake and supply-chain template that gives every business the same basic structure, then applies the correct product, service, regulated-service, referral, distributor, or industry module. It captures suppliers through downstream customers and produces an owner-approved Workflow Blueprint before configuration. Documentation only; no live workflow, database, client contact, push, or deployment was involved.
 - **T-029 developer ecosystem brief:** Added a cousin-facing developer guide that connects MAVUNQO's full product vision: local commerce, orders and appointments, delivery, WhatsApp onboarding, business coaching, AI Concierge, official-source visitor/expat updates, insurance-resource partnerships, referral measurement, and future provider-approved digital services. The guide distinguishes what is implemented, what needs controlled activation, and what remains planned, and records the security, privacy, infrastructure, cost, and approval boundaries. It is linked from `README.md`; no code, database, purchase, push, or deployment was involved.
 - **T-028 legal & property-title hero:** Replaced the historical fort fallback image for Legal & Real Estate (`legal-lawyers`) and Professional Services (`professional-services`) storefronts in `frontend/storefront.html` with a dedicated Caribbean law and property-title office hero banner (`frontend/uploads/storefront-heroes/legal-lawyers-hero.webp`). All 51 isolated tests pass; the change is local and not yet deployed.
 - **T-027 WhatsApp merchant onboarding:** A complete local, test-only WhatsApp text-onboarding engine now covers all business types through specialized category questions plus a safe fallback. It saves progress, supports pause/resume/status, builds an owner approval summary, identifies missing fields, queues two reminders, and sends stalled cases back to the assigned rep. Direct Meta transport is prepared but disabled: no credentials, approved templates, charges, real messages, production schema update, push, or deployment occurred. All 51 isolated tests pass.
@@ -42,7 +43,7 @@
 - **No Edge WAF yet:** Cloudflare DNS/WAF/rate-limiting not yet configured.
 
 ## 5. Recommended Next Steps & Owner Decisions
-1. **Complete joint synthetic rehearsal (`T-020`):** Codex runs the first isolated end-to-end pass; Antigravity independently repeats the same checkpoints and reconciles any difference before sign-off.
+1. **Joint synthetic rehearsal (`T-020`) complete:** Both Codex and Antigravity independently passed all 9 isolated synthetic end-to-end checkpoints (no real customer contact, charges, or production DB writes).
 2. **Responsive review of deployed T-012:** Inspect representative storefronts at desktop and phone widths and log any category-specific image or title-layout refinements as separate tasks.
 3. **Approve Production Persistence (`T-008`):** Choose Render Persistent Disk or Render PostgreSQL before real orders begin; either remains a Level 3 owner decision with recurring cost.
 4. **Configure email alerts:** Identify the provider for `admin@mavunqo.com`, create an app-specific SMTP credential, and store it only in Render environment variables.

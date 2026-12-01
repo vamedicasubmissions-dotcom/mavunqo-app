@@ -4,6 +4,8 @@ Mavunqo starts as a bilingual, mobile-first searchable directory of local busine
 
 For the complete product vision, ecosystem relationships, delivery status, developer guardrails, and recommended first assignment, read [`DEVELOPER_ECOSYSTEM_BRIEF.md`](DEVELOPER_ECOSYSTEM_BRIEF.md).
 
+For the reusable client-discovery and supply-chain structure, read [`BUSINESS_WORKFLOW_TEMPLATE.md`](BUSINESS_WORKFLOW_TEMPLATE.md).
+
 ## Architecture & Technology Stack
 - **Backend:** Python 3.13 REST API & HTTP server (`backend/server.py`). Standard library only—zero external dependencies to install.
 - **Database:** SQLite with strict foreign keys, multi-tenant isolation, audit trails, and privacy-conscious analytics (`backend/db.py`).
