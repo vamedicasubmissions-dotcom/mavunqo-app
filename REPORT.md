@@ -31,11 +31,7 @@
 ## 3. Incomplete Features & Known Bugs
 - **Reusable referral automation (T-022):** The insurance provider leads and rep guidance are ready, but no consumer referral pass, provider-confirmation flow, or automatic customer feedback is live. The planned engine will support insurance, vehicle dealerships, and other sectors that Dominicans use regularly, expanding from observed local behavior rather than a fixed category list and applying category-specific privacy rules. Build only after partner selection, written data terms, and explicit approval for any schema change.
 - **Digital services discovery (T-023):** Sales reps may raise a low-priority option for MAVUNQO to reproduce a provider's existing customer process digitally through an official link or approved API. This is not a payment-processing commitment: provider rules and payment destinations remain unchanged, and no integration proceeds without a separate agreement and required approval.
-- **Live UI Bugs (from browser QA):**
-  - Landing page `/` shows no business cards until a category or search is clicked.
-  - `AI Concierge` floating button overlaps `Admin Portal` footer link.
-  - City dropdown can stay visually on `Cabarete` after returning Home.
-  - Embedded Leaflet map tiles render blank in checkout modal.
+- **T-007 directory & checkout UI fixes (local):** Fixed initial landing-page card visibility on `/`, `#resultsCityFilter` reset/sync when returning Home, footer clearance above the floating AI Concierge button, and Leaflet `ResizeObserver` / `invalidateSize(true)` / CARTO tile fallback in checkout & request modals. All 51 isolated tests pass; not yet deployed.
 - **Recommended UI polish after T-012:** Simplify the tall PWA action strip on small screens, tighten long storefront titles on mobile, add consistent category banners for auto/home/veterinary storefronts, and improve service-card imagery/scannability. These should remain separate, testable tasks rather than being bundled into the hero fix.
 - **Email alerts:** Dashboard monitoring works, but SMTP email delivery is not configured. The mailbox provider and an app-specific SMTP credential stored privately in Render are still required. The primary and backup phone numbers are display references only unless an SMS service is separately approved.
 

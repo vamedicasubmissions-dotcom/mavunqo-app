@@ -2006,10 +2006,27 @@ A confirmation has been registered for front desk check-in.`);
       const initialLng = isCheckout ? parseFloat(document.getElementById("orderPinLng").value || -70.5150) : parseFloat(document.getElementById("pinLng").value || -70.5150);
 
       const mapObj = L.map(mapId).setView([initialLat, initialLng], 15);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19
       }).addTo(mapObj);
+
+      let fallbackApplied = false;
+      osmLayer.on('tileerror', function () {
+        if (fallbackApplied) return;
+        fallbackApplied = true;
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; OpenStreetMap &copy; CARTO',
+          maxZoom: 19
+        }).addTo(mapObj);
+      });
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => mapObj.invalidateSize(true));
+        ro.observe(container);
+      }
+      setTimeout(() => mapObj.invalidateSize(true), 150);
+      setTimeout(() => mapObj.invalidateSize(true), 450);
 
       const markerObj = L.marker([initialLat, initialLng], {
         draggable: true,

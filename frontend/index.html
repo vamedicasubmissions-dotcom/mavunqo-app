@@ -560,8 +560,17 @@
             document.getElementById("categorySelect").value = initCat;
           }
           if (initQ) document.getElementById("searchInput").value = initQ;
-          if (initLoc) document.getElementById("locationSelect").value = initLoc;
+          if (initLoc) {
+            document.getElementById("locationSelect").value = initLoc;
+            const citySel = document.getElementById("resultsCityFilter");
+            if (citySel) citySel.value = initLoc;
+          }
           openCategoryView(initCat || "");
+        } else {
+          // Show initial business cards below the Home Hub hero on landing
+          const resultsSec = document.getElementById("resultsSection");
+          if (resultsSec) resultsSec.style.display = "block";
+          handleSearch();
         }
       } catch (err) {
         console.error("Error loading filters:", err);
@@ -573,16 +582,24 @@
       document.getElementById("searchInput").value = "";
       document.getElementById("categorySelect").value = "";
       document.getElementById("locationSelect").value = "";
-      document.getElementById("resultsSection").style.display = "none";
+      const citySel = document.getElementById("resultsCityFilter");
+      if (citySel) citySel.value = "";
+      const titleEl = document.getElementById("categoryPageTitle");
+      if (titleEl) titleEl.textContent = (i18n[currentLang] && i18n[currentLang].all_categories) || "All Categories";
+      const resultsSec = document.getElementById("resultsSection");
+      if (resultsSec) resultsSec.style.display = "block";
       document.querySelector(".uber-hero").style.display = "block";
       document.querySelectorAll(".carib-circle-btn").forEach(c => c.classList.toggle("active", c.dataset.cat === ""));
       window.history.pushState({}, "", "/");
+      handleSearch();
     }
 
     function openCategoryView(catId) {
       const hero = document.querySelector(".uber-hero");
       const resultsSec = document.getElementById("resultsSection");
       const titleEl = document.getElementById("categoryPageTitle");
+      const citySel = document.getElementById("resultsCityFilter");
+      if (citySel) citySel.value = document.getElementById("locationSelect").value || "";
       if (hero) hero.style.display = "none";
       if (resultsSec) resultsSec.style.display = "block";
       if (titleEl) {
@@ -663,6 +680,10 @@
     function selectCity(locId) {
       const sel = document.getElementById("locationSelect");
       if (sel) sel.value = locId;
+      const citySel = document.getElementById("resultsCityFilter");
+      if (citySel) citySel.value = locId;
+      const resultsSec = document.getElementById("resultsSection");
+      if (resultsSec) resultsSec.style.display = "block";
       handleSearch();
       document.getElementById("listingsGrid")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
