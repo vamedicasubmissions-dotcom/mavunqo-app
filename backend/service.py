@@ -3408,6 +3408,7 @@ class MavunqoService:
     def create_outreach_lead(self, user_id: str, data: dict):
         bname = (data.get("business_name") or "").strip()
         phone = (data.get("phone") or "").strip()
+        email = (data.get("email") or "").strip() or None
         if not bname or not phone:
             raise ValueError("Business name and phone number are required.")
         lid = f"lead_{uuid.uuid4().hex[:12]}"
@@ -3415,18 +3416,28 @@ class MavunqoService:
             u = conn.execute("SELECT role FROM users WHERE id = ?", (user_id,)).fetchone()
             if not u or u["role"] not in ("admin", "manager", "staff"):
                 raise PermissionError("Staff or admin access required.")
+            assigned_to = user_id
+            if u["role"] in ("admin", "manager") and data.get("assigned_to"):
+                target = conn.execute(
+                    "SELECT id FROM users WHERE id = ? AND role IN ('staff', 'manager', 'admin')",
+                    (data["assigned_to"],),
+                ).fetchone()
+                if not target:
+                    raise ValueError("Assigned outreach representative was not found.")
+                assigned_to = target["id"]
             conn.execute(
                 """INSERT INTO outreach_leads
-                   (id, business_name, category, town, phone, contact_name, status, assigned_to, notes)
-                   VALUES (?, ?, ?, ?, ?, ?, 'new', ?, ?)""",
+                   (id, business_name, category, town, phone, email, contact_name, status, assigned_to, notes)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)""",
                 (
                     lid,
                     bname,
                     (data.get("category") or "Restaurant").strip(),
                     (data.get("town") or "Sosúa").strip(),
                     phone,
+                    email,
                     (data.get("contact_name") or "").strip(),
-                    user_id,
+                    assigned_to,
                     (data.get("notes") or "").strip(),
                 ),
             )
@@ -3434,29 +3445,85 @@ class MavunqoService:
         return {"success": True, "lead_id": lid}
 
     def log_outreach_call(self, user_id: str, lead_id: str, status: str, notes: str = "", next_followup_at: str = None):
-        valid_statuses = ("new", "called", "no_answer", "interested", "signed_up", "not_interested")
+        valid_statuses = (
+            "new",
+            "called",
+            "no_answer",
+            "interested",
+            "in_person",
+            "callback",
+            "signed_up",
+            "not_interested",
+        )
         if status not in valid_statuses:
             raise ValueError("Invalid outreach status.")
+        clean_notes = (notes or "").strip()
+        clean_followup = (next_followup_at or "").strip() or None
         with self.get_connection() as conn:
             u = conn.execute("SELECT role FROM users WHERE id = ?", (user_id,)).fetchone()
             if not u or u["role"] not in ("admin", "manager", "staff"):
                 raise PermissionError("Staff or admin access required.")
-            cur = conn.execute(
+            lead = conn.execute(
+                "SELECT status, no_answer_count, phone_locked FROM outreach_leads WHERE id = ?",
+                (lead_id,),
+            ).fetchone()
+            if not lead:
+                raise ValueError("Lead not found.")
+            if lead["status"] == "not_interested" and u["role"] != "admin":
+                raise PermissionError("Lead is locked (Not Interested). Only an admin can reopen it.")
+
+            no_ans = int(lead["no_answer_count"] or 0)
+            phone_locked = int(lead["phone_locked"] or 0)
+            final_status = status
+            auto_escalated = False
+
+            if status == "no_answer":
+                no_ans += 1
+                if no_ans >= 3:
+                    final_status = "in_person"
+                    phone_locked = 1
+                    auto_escalated = True
+                    esc_note = "[Auto-escalated to In-Person Visit after 3 unanswered calls]"
+                    clean_notes = f"{clean_notes} {esc_note}".strip() if clean_notes else esc_note
+            elif status == "not_interested":
+                phone_locked = 1
+            elif status == "new" and u["role"] == "admin":
+                no_ans = 0
+                phone_locked = 0
+
+            conn.execute(
                 """UPDATE outreach_leads
                    SET status = ?,
                        notes = CASE WHEN ? != '' THEN ? ELSE notes END,
                        assigned_to = COALESCE(assigned_to, ?),
                        call_count = call_count + 1,
+                       no_answer_count = ?,
+                       phone_locked = ?,
                        last_called_at = CURRENT_TIMESTAMP,
                        next_followup_at = COALESCE(?, next_followup_at),
                        updated_at = CURRENT_TIMESTAMP
                    WHERE id = ?""",
-                (status, (notes or "").strip(), (notes or "").strip(), user_id, next_followup_at, lead_id),
+                (
+                    final_status,
+                    clean_notes,
+                    clean_notes,
+                    user_id,
+                    no_ans,
+                    phone_locked,
+                    clean_followup,
+                    lead_id,
+                ),
             )
-            if cur.rowcount == 0:
-                raise ValueError("Lead not found.")
             conn.commit()
-        return {"success": True, "lead_id": lead_id, "status": status}
+        return {
+            "success": True,
+            "lead_id": lead_id,
+            "status": final_status,
+            "no_answer_count": no_ans,
+            "phone_locked": bool(phone_locked),
+            "auto_escalated": auto_escalated,
+            "next_followup_at": clean_followup,
+        }
 
     def _create_reset_token_record(self, conn, user_id: str, channel: str, created_by: str = None):
         import hashlib

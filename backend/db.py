@@ -67,11 +67,14 @@ CREATE TABLE IF NOT EXISTS outreach_leads (
     category TEXT,
     town TEXT DEFAULT 'Sosúa',
     phone TEXT NOT NULL,
+    email TEXT,
     contact_name TEXT,
-    status TEXT NOT NULL CHECK(status IN ('new', 'called', 'no_answer', 'interested', 'signed_up', 'not_interested')) DEFAULT 'new',
+    status TEXT NOT NULL CHECK(status IN ('new', 'called', 'no_answer', 'interested', 'in_person', 'callback', 'signed_up', 'not_interested')) DEFAULT 'new',
     assigned_to TEXT REFERENCES users(id),
     notes TEXT,
     call_count INTEGER DEFAULT 0,
+    no_answer_count INTEGER DEFAULT 0,
+    phone_locked BOOLEAN DEFAULT 0,
     last_called_at TIMESTAMP,
     next_followup_at TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -880,6 +883,60 @@ def run_migrations(conn):
             print(f"[DB Migration] orders CHECK upgrade warning: {e}")
             cur.execute("PRAGMA legacy_alter_table = OFF")
             cur.execute("PRAGMA foreign_keys = ON")
+
+    # Check outreach_leads columns & status CHECK constraint
+    cur.execute("PRAGMA table_info(outreach_leads)")
+    ol_cols = {row[1] for row in cur.fetchall()}
+    if ol_cols:
+        for col_name, col_def in [
+            ("email", "TEXT"),
+            ("no_answer_count", "INTEGER DEFAULT 0"),
+            ("phone_locked", "BOOLEAN DEFAULT 0"),
+        ]:
+            if col_name not in ol_cols:
+                try:
+                    cur.execute(f"ALTER TABLE outreach_leads ADD COLUMN {col_name} {col_def}")
+                except Exception:
+                    pass
+        cur.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='outreach_leads'")
+        ol_row = cur.fetchone()
+        if ol_row and ol_row[0] and "'in_person'" not in ol_row[0]:
+            try:
+                cur.execute("PRAGMA foreign_keys = OFF")
+                cur.execute("PRAGMA legacy_alter_table = ON")
+                cur.execute("ALTER TABLE outreach_leads RENAME TO outreach_leads_old_mig")
+                cur.execute("""
+                    CREATE TABLE outreach_leads (
+                        id TEXT PRIMARY KEY,
+                        business_name TEXT NOT NULL,
+                        category TEXT,
+                        town TEXT DEFAULT 'Sosúa',
+                        phone TEXT NOT NULL,
+                        email TEXT,
+                        contact_name TEXT,
+                        status TEXT NOT NULL CHECK(status IN ('new', 'called', 'no_answer', 'interested', 'in_person', 'callback', 'signed_up', 'not_interested')) DEFAULT 'new',
+                        assigned_to TEXT REFERENCES users(id),
+                        notes TEXT,
+                        call_count INTEGER DEFAULT 0,
+                        no_answer_count INTEGER DEFAULT 0,
+                        phone_locked BOOLEAN DEFAULT 0,
+                        last_called_at TIMESTAMP,
+                        next_followup_at TEXT,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    )
+                """)
+                cur.execute("PRAGMA table_info(outreach_leads_old_mig)")
+                old_ol_cols = [r[1] for r in cur.fetchall()]
+                cols_csv = ", ".join(old_ol_cols)
+                cur.execute(f"INSERT INTO outreach_leads ({cols_csv}) SELECT {cols_csv} FROM outreach_leads_old_mig")
+                cur.execute("DROP TABLE outreach_leads_old_mig")
+                cur.execute("PRAGMA legacy_alter_table = OFF")
+                cur.execute("PRAGMA foreign_keys = ON")
+            except Exception as e:
+                print(f"[DB Migration] outreach_leads CHECK upgrade warning: {e}")
+                cur.execute("PRAGMA legacy_alter_table = OFF")
+                cur.execute("PRAGMA foreign_keys = ON")
 
     # Check drivers columns
     cur.execute("PRAGMA table_info(drivers)")

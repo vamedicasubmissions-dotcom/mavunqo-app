@@ -1,6 +1,12 @@
 # MAVUNQO — Agent Handoff Log (`HANDOFF.md`)
 
 ## Latest Handoff
+- **Antigravity T-033 (2026-12-01; Codex verified):** Implemented Outreach escalation & anti-spam controls (`backend/db.py`, `backend/service.py`, `backend/server.py`, `frontend/outreach.html`, `backend/test_outreach_escalation.py`):
+  - Added `email`, `no_answer_count`, `phone_locked`, and `'in_person'` / `'callback'` to `outreach_leads` with automatic SQLite table migration.
+  - 3rd `no_answer` auto-escalates to `in_person` and locks phone calling (`phone_locked=1`).
+  - `not_interested` locks the lead so staff cannot update/call/WhatsApp/email until an admin reopens it.
+  - Added `datetime-local` follow-up scheduler (`next_followup_at`) and optional `Email` button (keeping WhatsApp as preferred).
+  - Codex corrected the create-response assertions to the established HTTP 201 contract, mapped locked staff access to HTTP 403, and enforced that staff cannot assign a new lead to another representative. Focused result: `Ran 2 tests in 0.805s — OK`; complete isolated suite: `Ran 55 tests in 12.493s — OK`; `git diff --check` passed.
 - **Antigravity T-031 & T-032 (2026-12-01; Codex verified):**
   - **T-031 (Password Reset):** Added `password_reset_tokens` in `backend/db.py`, `request_password_reset` / `admin_generate_reset_link` / `confirm_password_reset` in `backend/service.py`, rate-limited `/api/auth/forgot-password` & `/api/auth/reset-password` and admin-only `/api/admin/users/reset-link` in `backend/server.py`, plus self-service Email/WhatsApp reset UI in `frontend/login.html` and admin override UI in `frontend/admin.html`. Tokens are hashed, single-use, and expire after 15 minutes; responses do not expose whether a self-service email exists. Focused result: `Ran 2 tests in 0.850s — OK`; complete isolated suite: `Ran 53 tests in 11.466s — OK`.
   - **T-032 (Merchant Payout-Only Isolation):** Updated `frontend/dashboard.html` so business owners only see `Owed to You` and `Already Settled` balances (`Payout Summary`)—omitting order counts, gross sales, commission rates, fees, and itemized fee tables. Included in the complete 53-test isolated suite.

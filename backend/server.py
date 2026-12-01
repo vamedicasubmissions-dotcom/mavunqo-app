@@ -766,6 +766,8 @@ class MavunqoRequestHandler(http.server.SimpleHTTPRequestHandler):
                     notes=data.get("notes", ""),
                     next_followup_at=data.get("next_followup_at"),
                 ))
+            except PermissionError as e:
+                return self.send_json({"error": str(e)}, 403)
             except Exception as e:
                 return self.send_json({"error": str(e)}, 400)
 
