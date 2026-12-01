@@ -64,7 +64,7 @@
             <div style="font-size: 0.75rem; opacity: 0.95;">${roleTips.sub}</div>
           </div>
         </div>
-        <button onclick="toggleDrawer();" style="background: rgba(15,23,42,0.35); border: none; color: white; width: 30px; height: 30px; border-radius: 50%; font-size: 1.25rem; line-height: 1; cursor: pointer;">&times;</button>
+        <button type="button" class="ai-drawer-close" aria-label="Close AI Concierge" onclick="toggleDrawer();" style="background: rgba(15,23,42,0.35); border: none; color: white; width: 36px; height: 36px; border-radius: 50%; font-size: 1.25rem; line-height: 1; cursor: pointer;">&times;</button>
       </div>
 
       <div class="ai-drawer-body" id="aiDrawerBody">
@@ -163,5 +163,10 @@
   };
 
   window.addEventListener('languageChanged', updateConciergeLang);
+  document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape' && document.getElementById('aiDrawer')?.classList.contains('open')) {
+      toggleDrawer();
+    }
+  });
   document.addEventListener('DOMContentLoaded', injectConciergeUI);
 })();

@@ -762,7 +762,9 @@ body.ai-drawer-open .ai-concierge-pill {
   right: 0;
   width: 100%;
   max-width: min(420px, calc(100vw - 1rem));
-  height: 550px;
+  height: min(550px, 100dvh);
+  max-height: 100dvh;
+  box-sizing: border-box;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 22px 22px 0 0;
@@ -806,9 +808,19 @@ body.ai-drawer-open .ai-concierge-pill {
   justify-content: space-between;
   align-items: center;
   border-bottom: 2px solid #f59e0b;
+  flex: 0 0 auto;
+}
+.ai-drawer-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 1;
 }
 .ai-drawer-body {
   flex: 1;
+  min-height: 0;
   padding: 1rem;
   overflow-y: auto;
   display: flex;
@@ -1047,8 +1059,8 @@ table.data-table td {
     z-index: 95;
   }
   .ai-drawer {
-    height: 75vh !important;
-    max-height: 80vh !important;
+    height: min(75dvh, calc(100dvh - 0.5rem)) !important;
+    max-height: calc(100dvh - 0.5rem) !important;
     border-radius: 20px 20px 0 0 !important;
   }
 
