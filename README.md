@@ -2,6 +2,8 @@
 
 Mavunqo starts as a bilingual, mobile-first searchable directory of local businesses and services on the Dominican Republic North Coast (Sosúa pilot, with Cabarete and Puerto Plata staged for rollout).
 
+For the complete product vision, ecosystem relationships, delivery status, developer guardrails, and recommended first assignment, read [`DEVELOPER_ECOSYSTEM_BRIEF.md`](DEVELOPER_ECOSYSTEM_BRIEF.md).
+
 ## Architecture & Technology Stack
 - **Backend:** Python 3.13 REST API & HTTP server (`backend/server.py`). Standard library only—zero external dependencies to install.
 - **Database:** SQLite with strict foreign keys, multi-tenant isolation, audit trails, and privacy-conscious analytics (`backend/db.py`).
