@@ -219,7 +219,7 @@ header.navbar {
    CARIBBEAN HERO SECTION & SEARCH
    ========================================================================== */
 .uber-hero {
-  background: linear-gradient(135deg, rgba(17, 107, 98, 0.80) 0%, rgba(9, 67, 61, 0.86) 100%), url('/frontend/dr_coast_hero.jpg') center/cover no-repeat;
+  background: url('/frontend/dr_coast_hero.jpg') center/cover no-repeat;
   padding: 3rem 1.5rem 2.25rem;
   max-width: 1280px;
   margin: 1rem auto 0;
@@ -237,7 +237,8 @@ header.navbar {
 }
 .uber-hero-subtitle {
   font-size: 1.25rem;
-  color: #E7F3F1;
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.72);
   margin-bottom: 2rem;
   font-weight: 450;
   max-width: 650px;
