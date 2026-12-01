@@ -1003,6 +1003,53 @@ class MavunqoRequestHandler(http.server.SimpleHTTPRequestHandler):
                     }
                 })
 
+        if path == "/api/auth/forgot-password":
+            client_ip = self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[0].strip()
+            ok_rate, rate_err = security_monitor.check_rate_limit(client_ip, path, max_hits=5, window_sec=300)
+            if not ok_rate:
+                return self.send_json({"error": rate_err}, 429)
+            data = self.read_json_body()
+            try:
+                res = service.request_password_reset(
+                    email=data.get("email", ""),
+                    channel=data.get("channel", "email"),
+                )
+                return self.send_json(res)
+            except Exception as e:
+                return self.send_json({"error": str(e)}, 400)
+
+        if path == "/api/auth/reset-password":
+            client_ip = self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[0].strip()
+            ok_rate, rate_err = security_monitor.check_rate_limit(client_ip, path, max_hits=10, window_sec=300)
+            if not ok_rate:
+                return self.send_json({"error": rate_err}, 429)
+            data = self.read_json_body()
+            try:
+                res = service.confirm_password_reset(
+                    token=data.get("token", ""),
+                    new_password=data.get("new_password", ""),
+                )
+                return self.send_json(res)
+            except Exception as e:
+                return self.send_json({"error": str(e)}, 400)
+
+        if path == "/api/admin/users/reset-link":
+            user = self.get_auth_user()
+            if not user or user.get("role") != "admin":
+                return self.send_json({"error": "Forbidden: Admin access only"}, 403)
+            data = self.read_json_body()
+            try:
+                res = service.admin_generate_reset_link(
+                    admin_user_id=user["uid"],
+                    target_email=data.get("email", ""),
+                    channel=data.get("channel", "whatsapp"),
+                )
+                return self.send_json(res)
+            except PermissionError as e:
+                return self.send_json({"error": str(e)}, 403)
+            except Exception as e:
+                return self.send_json({"error": str(e)}, 400)
+
         # 2. Business Registration (Onboarding)
         if path == "/api/businesses/register":
             data = self.read_json_body()

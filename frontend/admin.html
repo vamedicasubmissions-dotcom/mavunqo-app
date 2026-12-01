@@ -62,6 +62,17 @@
       <p style="color: var(--text-secondary); font-size: 1.05rem; margin-top: 0.35rem;">Review business applications, manage directory approvals, and monitor live North Coast search trends.</p>
     </div>
 
+    <!-- Admin Password Reset Override -->
+    <div style="background:#ffffff; border:1px solid var(--border); border-radius:var(--radius-lg); padding:1.25rem; margin-bottom:2rem; box-shadow:var(--shadow-sm);">
+      <h3 style="font-size:1rem; font-weight:850; margin-bottom:0.4rem;">🔑 Staff & Merchant Password Reset Override</h3>
+      <p style="font-size:0.84rem; color:var(--text-secondary); margin-bottom:0.75rem;">Generate a 15-minute single-use reset link to send via WhatsApp if a staff member or owner is locked out.</p>
+      <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+        <input type="email" id="adminResetEmail" class="input-field" placeholder="e.g. staff1@mavunqo.com" style="flex:1; min-width:220px;">
+        <button type="button" onclick="adminGenerateResetLink();" class="btn btn-primary btn-sm" style="font-weight:800;">Generate Reset Link</button>
+      </div>
+      <div id="adminResetResult" style="display:none; margin-top:0.75rem; padding:0.7rem; border-radius:8px; font-size:0.82rem;"></div>
+    </div>
+
     <!-- Analytics Stats -->
     <div class="uber-admin-stats">
       <div class="uber-stat-card">
@@ -434,6 +445,29 @@
       localStorage.removeItem("mavunqo_token");
       localStorage.removeItem("mavunqo_user");
       window.location.href = "/login";
+    }
+
+    async function adminGenerateResetLink() {
+      const email = document.getElementById("adminResetEmail").value.trim();
+      const out = document.getElementById("adminResetResult");
+      if (!email) return;
+      const res = await fetch("/api/admin/users/reset-link", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ email, channel: "whatsapp" })
+      });
+      const data = await res.json();
+      out.style.display = "block";
+      if (res.ok) {
+        const fullUrl = `${window.location.origin}${data.reset_url}`;
+        out.style.background = "#f0fdf4";
+        out.style.color = "#166534";
+        out.innerHTML = `<strong>15-min single-use reset link for ${data.email} (${data.role}):</strong><br><code style="word-break:break-all;">${fullUrl}</code>`;
+      } else {
+        out.style.background = "#fee2e2";
+        out.style.color = "#991b1b";
+        out.textContent = data.error || "Could not generate reset link.";
+      }
     }
 
     document.addEventListener("DOMContentLoaded", loadAdminData);

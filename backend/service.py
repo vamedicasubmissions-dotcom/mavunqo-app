@@ -10,6 +10,7 @@ Handles:
 - Change requests workflow (sensitive fields require admin approval)
 - Contact form handling with rate-limit and anti-spam verification
 """
+import os
 import sqlite3
 import json
 import uuid
@@ -3456,5 +3457,152 @@ class MavunqoService:
                 raise ValueError("Lead not found.")
             conn.commit()
         return {"success": True, "lead_id": lead_id, "status": status}
+
+    def _create_reset_token_record(self, conn, user_id: str, channel: str, created_by: str = None):
+        import hashlib
+        import secrets
+        raw_token = secrets.token_urlsafe(32)
+        token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+        expires_at = (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()
+        conn.execute(
+            "UPDATE password_reset_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL",
+            (datetime.now(timezone.utc).isoformat(), user_id),
+        )
+        conn.execute(
+            """INSERT INTO password_reset_tokens (id, user_id, token_hash, channel, expires_at, created_by)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (f"prt_{uuid.uuid4().hex[:12]}", user_id, token_hash, channel, expires_at, created_by),
+        )
+        return raw_token, expires_at
+
+    def request_password_reset(self, email: str, channel: str = "email") -> dict:
+        clean_email = (email or "").strip().lower()
+        clean_channel = channel if channel in ("email", "whatsapp") else "email"
+        generic_msg = "If an account exists for that email, reset instructions have been prepared."
+        if not clean_email or "@" not in clean_email:
+            raise ValueError("A valid email address is required.")
+        with self.get_connection() as conn:
+            user = conn.execute(
+                "SELECT id, email, full_name, role FROM users WHERE LOWER(email) = ?",
+                (clean_email,),
+            ).fetchone()
+            if not user:
+                return {"success": True, "channel": clean_channel, "delivered": False, "message": generic_msg}
+
+            raw_token, expires_at = self._create_reset_token_record(conn, user["id"], clean_channel)
+            reset_path = f"/login?reset_token={raw_token}"
+            delivered = False
+            if clean_channel == "email":
+                smtp_host = os.environ.get("MAVUNQO_SMTP_HOST", "").strip()
+                smtp_user = os.environ.get("MAVUNQO_SMTP_USER", "").strip()
+                smtp_pass = os.environ.get("MAVUNQO_SMTP_PASS", "").strip()
+                if smtp_host and smtp_user and smtp_pass:
+                    try:
+                        import smtplib
+                        from email.message import EmailMessage
+                        smtp_port = int(os.environ.get("MAVUNQO_SMTP_PORT", "587"))
+                        base_url = os.environ.get("MAVUNQO_PUBLIC_URL", "https://mavunqo.com").rstrip("/")
+                        msg = EmailMessage()
+                        msg["Subject"] = "MAVUNQO Password Reset"
+                        msg["From"] = smtp_user
+                        msg["To"] = user["email"]
+                        msg.set_content(
+                            f"Reset your MAVUNQO password (valid for 15 minutes):\n{base_url}{reset_path}\n\n"
+                            "If you did not request this, you can ignore this message."
+                        )
+                        with smtplib.SMTP(smtp_host, smtp_port, timeout=8) as srv:
+                            srv.starttls()
+                            srv.login(smtp_user, smtp_pass)
+                            srv.send_message(msg)
+                        delivered = True
+                    except Exception:
+                        delivered = False
+            conn.execute(
+                """INSERT INTO audit_events (id, actor_id, action, target_type, target_id, details_json)
+                   VALUES (?, ?, 'password_reset_requested', 'user', ?, ?)""",
+                (
+                    f"aud_{uuid.uuid4().hex[:12]}",
+                    user["id"],
+                    user["id"],
+                    json.dumps({"channel": clean_channel, "delivered": delivered, "expires_at": expires_at}),
+                ),
+            )
+            conn.commit()
+        return {"success": True, "channel": clean_channel, "delivered": delivered, "message": generic_msg}
+
+    def admin_generate_reset_link(self, admin_user_id: str, target_email: str, channel: str = "whatsapp") -> dict:
+        clean_email = (target_email or "").strip().lower()
+        clean_channel = channel if channel in ("email", "whatsapp") else "whatsapp"
+        if not clean_email:
+            raise ValueError("Target user email is required.")
+        with self.get_connection() as conn:
+            admin = conn.execute("SELECT role FROM users WHERE id = ?", (admin_user_id,)).fetchone()
+            if not admin or admin["role"] != "admin":
+                raise PermissionError("Admin access required.")
+            target = conn.execute(
+                "SELECT id, email, full_name, role FROM users WHERE LOWER(email) = ?",
+                (clean_email,),
+            ).fetchone()
+            if not target:
+                raise ValueError("User account not found.")
+            raw_token, expires_at = self._create_reset_token_record(
+                conn, target["id"], clean_channel, created_by=admin_user_id
+            )
+            conn.execute(
+                """INSERT INTO audit_events (id, actor_id, action, target_type, target_id, details_json)
+                   VALUES (?, ?, 'admin_reset_link_issued', 'user', ?, ?)""",
+                (
+                    f"aud_{uuid.uuid4().hex[:12]}",
+                    admin_user_id,
+                    target["id"],
+                    json.dumps({"channel": clean_channel, "target_email": target["email"], "expires_at": expires_at}),
+                ),
+            )
+            conn.commit()
+        return {
+            "success": True,
+            "email": target["email"],
+            "role": target["role"],
+            "reset_token": raw_token,
+            "reset_url": f"/login?reset_token={raw_token}",
+            "expires_at": expires_at,
+        }
+
+    def confirm_password_reset(self, token: str, new_password: str) -> dict:
+        import hashlib
+        from .auth import hash_password
+        raw_token = (token or "").strip()
+        if not raw_token:
+            raise ValueError("Reset token is required.")
+        if not new_password or len(new_password) < 8:
+            raise ValueError("New password must be at least 8 characters.")
+        token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with self.get_connection() as conn:
+            row = conn.execute(
+                """SELECT id, user_id, expires_at, used_at
+                   FROM password_reset_tokens
+                   WHERE token_hash = ?""",
+                (token_hash,),
+            ).fetchone()
+            if not row or row["used_at"] is not None:
+                raise ValueError("Invalid or already used reset token.")
+            if row["expires_at"] < now_iso:
+                raise ValueError("Reset token has expired. Request a new reset link.")
+            conn.execute(
+                "UPDATE users SET password_hash = ? WHERE id = ?",
+                (hash_password(new_password), row["user_id"]),
+            )
+            conn.execute(
+                "UPDATE password_reset_tokens SET used_at = ? WHERE id = ?",
+                (now_iso, row["id"]),
+            )
+            conn.execute(
+                """INSERT INTO audit_events (id, actor_id, action, target_type, target_id, details_json)
+                   VALUES (?, ?, 'password_reset_completed', 'user', ?, ?)""",
+                (f"aud_{uuid.uuid4().hex[:12]}", row["user_id"], row["user_id"], json.dumps({"token_id": row["id"]})),
+            )
+            conn.commit()
+        return {"success": True, "message": "Password updated. You can now sign in with your new password."}
 
 

@@ -1,6 +1,10 @@
 # MAVUNQO — Agent Handoff Log (`HANDOFF.md`)
 
 ## Latest Handoff
+- **Antigravity T-031 & T-032 (2026-12-01; Codex verified):**
+  - **T-031 (Password Reset):** Added `password_reset_tokens` in `backend/db.py`, `request_password_reset` / `admin_generate_reset_link` / `confirm_password_reset` in `backend/service.py`, rate-limited `/api/auth/forgot-password` & `/api/auth/reset-password` and admin-only `/api/admin/users/reset-link` in `backend/server.py`, plus self-service Email/WhatsApp reset UI in `frontend/login.html` and admin override UI in `frontend/admin.html`. Tokens are hashed, single-use, and expire after 15 minutes; responses do not expose whether a self-service email exists. Focused result: `Ran 2 tests in 0.850s — OK`; complete isolated suite: `Ran 53 tests in 11.466s — OK`.
+  - **T-032 (Merchant Payout-Only Isolation):** Updated `frontend/dashboard.html` so business owners only see `Owed to You` and `Already Settled` balances (`Payout Summary`)—omitting order counts, gross sales, commission rates, fees, and itemized fee tables. Included in the complete 53-test isolated suite.
+  - Generated Python cache files and runtime proof uploads are excluded from Git. No real reset message was sent and no production database was used during verification.
 - **Antigravity T-020 Independent Rehearsal (2026-12-01):** Executed full 9-checkpoint synthetic end-to-end rehearsal in an isolated `tempfile.TemporaryDirectory()` SQLite DB using in-process `MavunqoRequestHandler` (`.\py.bat "C:\Users\Yasuk\.gemini\antigravity\brain\5c38fdbe-84e6-4f60-9daa-592beca65249\scratch\t020_rehearsal.py"`):
   1. **Public storefronts:** `GET /api/businesses` returned 200 with exactly 3 verified storefronts (`clara-light-spa`, `make-it-happen-tours`, `nelfa-lopez-terapia`).
   2. **Unverified paths fail:** `GET /api/businesses/{sosua-ocean-view-villas,caribe-fix-auto,montellano-oasis-massage}` each returned 404; unverified `POST /api/requests` returned 400.

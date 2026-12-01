@@ -722,6 +722,18 @@ CREATE TABLE IF NOT EXISTS merchant_payouts (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash TEXT UNIQUE NOT NULL,
+    channel TEXT NOT NULL CHECK(channel IN ('email', 'whatsapp')) DEFAULT 'email',
+    expires_at TEXT NOT NULL,
+    used_at TEXT,
+    created_by TEXT REFERENCES users(id),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_password_reset_user ON password_reset_tokens(user_id, expires_at);
 CREATE INDEX IF NOT EXISTS idx_merchant_payouts_biz ON merchant_payouts(business_id, status);
 
 CREATE INDEX IF NOT EXISTS idx_merchant_requests_biz ON merchant_requests(business_id, status);
