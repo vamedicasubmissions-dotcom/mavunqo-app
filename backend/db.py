@@ -1052,3 +1052,20 @@ def get_connection(db_path: str):
     conn.execute("PRAGMA foreign_keys = ON;")
     conn.execute("PRAGMA busy_timeout = 5000;")
     return conn
+
+
+def backup_database(src_db_path: str, dest_db_path: str) -> str:
+    """Create a consistent SQLite backup using sqlite3.Connection.backup() and verify integrity."""
+    os.makedirs(os.path.dirname(os.path.abspath(dest_db_path)), exist_ok=True)
+    src = sqlite3.connect(src_db_path)
+    dst = sqlite3.connect(dest_db_path)
+    try:
+        src.backup(dst)
+        dst.commit()
+        check = dst.execute("PRAGMA integrity_check;").fetchone()
+        if not check or check[0] != "ok":
+            raise RuntimeError(f"Backup integrity check failed: {check}")
+    finally:
+        dst.close()
+        src.close()
+    return dest_db_path

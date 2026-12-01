@@ -2,12 +2,18 @@ services:
   - type: web
     name: mavunqo-app
     env: python
-    buildCommand: "pip install -r requirements.txt && python -m backend.seed"
-    startCommand: "python -m backend.server"
-    plan: free
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python -m backend.seed && python -m backend.server"
+    plan: starter
+    disk:
+      name: mavunqo-data
+      mountPath: /var/data
+      sizeGB: 2
     envVars:
       - key: PORT
         value: 10000
+      - key: MAVUNQO_DB_PATH
+        value: /var/data/mavunqo.db
       - key: MAVUNQO_SECRET_KEY
         generateValue: true
       - key: PYTHONUNBUFFERED

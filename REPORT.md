@@ -50,5 +50,5 @@
 ## 5. Recommended Next Steps & Owner Decisions
 1. **Joint synthetic rehearsal (`T-020`) complete:** Both Codex and Antigravity independently passed all 9 isolated synthetic end-to-end checkpoints (no real customer contact, charges, or production DB writes).
 2. **Responsive review of deployed T-012:** Inspect representative storefronts at desktop and phone widths and log any category-specific image or title-layout refinements as separate tasks.
-3. **Approve Production Persistence (`T-008`):** Choose Render Persistent Disk or Render PostgreSQL before real orders begin; either remains a Level 3 owner decision with recurring cost.
+3. **Production Persistence (`T-008` — Owner Approved Option 1):** `render.yaml` is now configured for Render `starter` + 2 GB Persistent Disk (`/var/data/mavunqo.db`) with runtime seeding and `sqlite3.Connection.backup()` verification (`backend/db.py`). Commit & push in GitHub Desktop to activate on Render.
 4. **Configure email alerts:** Identify the provider for `admin@mavunqo.com`, create an app-specific SMTP credential, and store it only in Render environment variables.
