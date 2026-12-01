@@ -743,7 +743,9 @@ class MavunqoService:
 
         with self.get_connection() as conn:
             biz = conn.execute(
-                "SELECT id, trading_name, status, primary_location_id, custom_commission_rate FROM businesses WHERE id = ? AND status = 'approved'",
+                """SELECT id, trading_name, status, primary_location_id, custom_commission_rate,
+                          pickup_pin_lat, pickup_pin_lng, storefront_pin_lat, storefront_pin_lng
+                   FROM businesses WHERE id = ? AND status = 'approved'""",
                 (business_id,)
             ).fetchone()
             if not biz:
@@ -807,10 +809,25 @@ class MavunqoService:
             ).fetchone()
             rain_mode_active = bool(cap_row["rain_mode_active"]) if cap_row else False
 
+            from .delivery_compensation import calculate_delivery_compensation
             base_del_fee = self._get_setting_float(conn, "delivery_fee_dop", 100.0)
             rain_fee = self._get_setting_float(conn, "rain_hazard_fee_dop", 50.0)
-            dist_fee = self._calculate_distance_delivery_fee(conn, business_id, delivery_pin_lat, delivery_pin_lng, base_del_fee)
-            delivery_fee = (dist_fee + (rain_fee if rain_mode_active else 0.0)) if fulfillment_type == "delivery" else 0.0
+            origin_lat = biz["pickup_pin_lat"] or biz["storefront_pin_lat"]
+            origin_lng = biz["pickup_pin_lng"] or biz["storefront_pin_lng"]
+            delivery_calc = calculate_delivery_compensation(
+                origin_lat, origin_lng, delivery_pin_lat, delivery_pin_lng,
+                base_pay=base_del_fee,
+                included_km=self._get_setting_float(conn, "delivery_included_km", 3.0),
+                extra_per_km=self._get_setting_float(conn, "delivery_extra_per_km_dop", 25.0),
+                rain_pay=rain_fee if rain_mode_active else 0.0,
+                long_trip_threshold_km=self._get_setting_float(conn, "delivery_long_trip_km", 8.0),
+                return_per_km=self._get_setting_float(conn, "delivery_return_per_km_dop", 25.0),
+            ) if fulfillment_type == "delivery" else {
+                "delivery_fee": 0.0, "distance_km": None, "base_pay": 0.0,
+                "distance_pay": 0.0, "return_pay": 0.0, "rain_pay": 0.0,
+                "requires_review": False,
+            }
+            delivery_fee = delivery_calc["delivery_fee"]
             tip_amount = round(max(0.0, float(driver_tip or 0.0)), 2) if fulfillment_type == "delivery" else 0.0
             total = round(subtotal + delivery_fee + tip_amount, 2)
 
@@ -863,14 +880,22 @@ class MavunqoService:
                 """INSERT INTO orders (
                     id, order_number, business_id, customer_name, customer_phone, customer_email,
                     order_origin, fulfillment_type, delivery_address, delivery_pin_lat, delivery_pin_lng, customer_notes,
-                    status, subtotal, delivery_fee, driver_tip, total, currency, payment_method,
+                    status, subtotal, delivery_fee, driver_tip,
+                    delivery_distance_km, delivery_base_pay, delivery_distance_pay,
+                    delivery_return_pay, delivery_rain_pay, delivery_requires_review, delivery_review_status,
+                    total, currency, payment_method,
                     payment_proof_url, payment_proof_hash, promo_opt_in, promo_longterm_opt_in,
                     idempotency_key, cash_due, status_token, status_token_expires_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, 'DOP', ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'DOP', ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     order_id, order_num, business_id, customer_name, customer_phone, customer_email,
                     order_origin, fulfillment_type, delivery_address, delivery_pin_lat, delivery_pin_lng, customer_notes,
-                    subtotal, delivery_fee, tip_amount, total, payment_method,
+                    subtotal, delivery_fee, tip_amount,
+                    delivery_calc["distance_km"], delivery_calc["base_pay"], delivery_calc["distance_pay"],
+                    delivery_calc["return_pay"], delivery_calc["rain_pay"],
+                    1 if delivery_calc["requires_review"] else 0,
+                    "pending" if delivery_calc["requires_review"] else "not_required",
+                    total, payment_method,
                     payment_proof_url, payment_proof_hash,
                     1 if promo_opt_in else 0,
                     1 if promo_longterm_opt_in else 0,
@@ -2591,6 +2616,8 @@ class MavunqoService:
             order = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
             if not order:
                 raise ValueError("Order not found.")
+            if bool(order["delivery_requires_review"]) and order["delivery_review_status"] != "approved":
+                raise ValueError("Delivery requires dispatcher distance review before driver assignment.")
 
             disp = conn.execute("SELECT id FROM delivery_dispatches WHERE order_id = ?", (order_id,)).fetchone()
             if disp:
@@ -2608,9 +2635,109 @@ class MavunqoService:
                     (disp_id, order_id, driver_id, now_utc)
                 )
 
+            total_earned = round(float(order["delivery_fee"] or 0.0) + float(order["driver_tip"] or 0.0), 2)
+            conn.execute(
+                """INSERT INTO driver_earnings (
+                       id, order_id, driver_id, distance_km, base_pay, distance_pay, return_pay,
+                       rain_pay, waiting_pay, tip_amount, total_earned, status
+                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0.0, ?, ?, 'pending')
+                   ON CONFLICT(order_id) DO UPDATE SET
+                       driver_id = excluded.driver_id,
+                       distance_km = excluded.distance_km,
+                       base_pay = excluded.base_pay,
+                       distance_pay = excluded.distance_pay,
+                       return_pay = excluded.return_pay,
+                       rain_pay = excluded.rain_pay,
+                       tip_amount = excluded.tip_amount,
+                       total_earned = excluded.total_earned + driver_earnings.waiting_pay,
+                       updated_at = CURRENT_TIMESTAMP""",
+                (
+                    f"earn_{uuid.uuid4().hex[:12]}", order_id, driver_id, order["delivery_distance_km"],
+                    order["delivery_base_pay"], order["delivery_distance_pay"], order["delivery_return_pay"],
+                    order["delivery_rain_pay"], order["driver_tip"], total_earned,
+                )
+            )
+
             conn.commit()
 
-        return {"success": True, "order_id": order_id, "driver_id": driver_id, "status": "dispatched"}
+        return {"success": True, "order_id": order_id, "driver_id": driver_id, "status": "dispatched", "expected_driver_earnings": total_earned}
+
+    def review_long_delivery(self, order_id: str, dispatcher_id: str, approved: bool, notes: str = None):
+        now_utc = datetime.now(timezone.utc).isoformat()
+        with self.get_connection() as conn:
+            user = conn.execute("SELECT role FROM users WHERE id = ?", (dispatcher_id,)).fetchone()
+            if not user or user["role"] not in ("admin", "manager", "staff"):
+                raise PermissionError("Dispatcher role required.")
+            order = conn.execute("SELECT id, delivery_requires_review FROM orders WHERE id = ?", (order_id,)).fetchone()
+            if not order:
+                raise ValueError("Order not found.")
+            status = "approved" if approved else "rejected"
+            conn.execute(
+                """UPDATE orders SET delivery_review_status = ?, delivery_reviewed_by = ?,
+                       delivery_reviewed_at = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?""",
+                (status, dispatcher_id, now_utc, order_id)
+            )
+            conn.execute(
+                """INSERT INTO audit_events (id, actor_id, action, target_type, target_id, details_json)
+                   VALUES (?, ?, 'delivery_distance_review', 'order', ?, ?)""",
+                (f"aud_{uuid.uuid4().hex[:12]}", dispatcher_id, order_id, json.dumps({"approved": approved, "notes": notes or ""}))
+            )
+            conn.commit()
+        return {"success": True, "order_id": order_id, "delivery_review_status": status}
+
+    def get_driver_earnings(self, status: str = None):
+        with self.get_connection() as conn:
+            sql = """SELECT e.*, d.full_name AS driver_name, o.order_number
+                     FROM driver_earnings e JOIN drivers d ON e.driver_id = d.id
+                     JOIN orders o ON e.order_id = o.id"""
+            params = []
+            if status:
+                sql += " WHERE e.status = ?"
+                params.append(status)
+            sql += " ORDER BY e.created_at DESC"
+            return [dict(row) for row in conn.execute(sql, params).fetchall()]
+
+    def adjust_driver_waiting_pay(self, order_id: str, dispatcher_id: str, waiting_minutes: int, notes: str = None):
+        minutes = max(0, int(waiting_minutes or 0))
+        with self.get_connection() as conn:
+            user = conn.execute("SELECT role FROM users WHERE id = ?", (dispatcher_id,)).fetchone()
+            if not user or user["role"] not in ("admin", "manager", "staff"):
+                raise PermissionError("Dispatcher role required.")
+            earning = conn.execute("SELECT * FROM driver_earnings WHERE order_id = ?", (order_id,)).fetchone()
+            if not earning:
+                raise ValueError("Driver earning record not found.")
+            grace = self._get_setting_float(conn, "driver_wait_grace_minutes", 15.0)
+            per_block = self._get_setting_float(conn, "driver_wait_per_15_min_dop", 50.0)
+            blocks = max(0, __import__('math').ceil((minutes - grace) / 15.0))
+            waiting_pay = round(blocks * per_block, 2)
+            total = round(
+                float(earning["base_pay"]) + float(earning["distance_pay"]) + float(earning["return_pay"])
+                + float(earning["rain_pay"]) + waiting_pay + float(earning["tip_amount"]), 2
+            )
+            conn.execute(
+                """UPDATE driver_earnings SET waiting_pay = ?, total_earned = ?, notes = ?,
+                       updated_at = CURRENT_TIMESTAMP WHERE order_id = ?""",
+                (waiting_pay, total, notes, order_id)
+            )
+            conn.commit()
+        return {"success": True, "order_id": order_id, "waiting_minutes": minutes, "waiting_pay": waiting_pay, "total_earned": total}
+
+    def mark_driver_earning_paid(self, order_id: str, dispatcher_id: str, notes: str = None):
+        now_utc = datetime.now(timezone.utc).isoformat()
+        with self.get_connection() as conn:
+            user = conn.execute("SELECT role FROM users WHERE id = ?", (dispatcher_id,)).fetchone()
+            if not user or user["role"] not in ("admin", "manager", "staff"):
+                raise PermissionError("Dispatcher role required.")
+            earning = conn.execute("SELECT total_earned FROM driver_earnings WHERE order_id = ?", (order_id,)).fetchone()
+            if not earning:
+                raise ValueError("Driver earning record not found.")
+            conn.execute(
+                """UPDATE driver_earnings SET status = 'paid', paid_by = ?, paid_at = ?, notes = COALESCE(?, notes),
+                       updated_at = CURRENT_TIMESTAMP WHERE order_id = ?""",
+                (dispatcher_id, now_utc, notes, order_id)
+            )
+            conn.commit()
+        return {"success": True, "order_id": order_id, "status": "paid", "total_earned": float(earning["total_earned"])}
 
     def _calculate_distance_delivery_fee(self, conn, business_id: str, dest_lat, dest_lng, base_fee: float) -> float:
         """Tiered distance-based delivery fee: <=3km flat base_fee (100 DOP), >3km adds 25 DOP/km."""

@@ -241,6 +241,15 @@ CREATE TABLE IF NOT EXISTS orders (
     subtotal REAL NOT NULL,
     delivery_fee REAL DEFAULT 0.0,
     driver_tip REAL DEFAULT 0.0,
+    delivery_distance_km REAL,
+    delivery_base_pay REAL DEFAULT 0.0,
+    delivery_distance_pay REAL DEFAULT 0.0,
+    delivery_return_pay REAL DEFAULT 0.0,
+    delivery_rain_pay REAL DEFAULT 0.0,
+    delivery_requires_review BOOLEAN DEFAULT 0,
+    delivery_review_status TEXT DEFAULT 'not_required',
+    delivery_reviewed_by TEXT,
+    delivery_reviewed_at TIMESTAMP,
     total REAL NOT NULL,
     currency TEXT DEFAULT 'DOP',
     payment_method TEXT NOT NULL CHECK(payment_method IN ('cash', 'card', 'transfer', 'zelle', 'wise', 'cash_or_card')) DEFAULT 'cash',
@@ -469,6 +478,29 @@ CREATE TABLE IF NOT EXISTS delivery_capacity_settings (
 
 CREATE INDEX IF NOT EXISTS idx_drivers_status_loc ON drivers(status, location_id);
 CREATE INDEX IF NOT EXISTS idx_dispatches_status ON delivery_dispatches(status);
+
+CREATE TABLE IF NOT EXISTS driver_earnings (
+    id TEXT PRIMARY KEY,
+    order_id TEXT UNIQUE NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    driver_id TEXT NOT NULL REFERENCES drivers(id),
+    distance_km REAL,
+    base_pay REAL NOT NULL DEFAULT 0.0,
+    distance_pay REAL NOT NULL DEFAULT 0.0,
+    return_pay REAL NOT NULL DEFAULT 0.0,
+    rain_pay REAL NOT NULL DEFAULT 0.0,
+    waiting_pay REAL NOT NULL DEFAULT 0.0,
+    tip_amount REAL NOT NULL DEFAULT 0.0,
+    total_earned REAL NOT NULL DEFAULT 0.0,
+    status TEXT NOT NULL CHECK(status IN ('pending', 'approved', 'paid', 'void')) DEFAULT 'pending',
+    approved_by TEXT REFERENCES users(id),
+    approved_at TIMESTAMP,
+    paid_by TEXT REFERENCES users(id),
+    paid_at TIMESTAMP,
+    notes TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_driver_earnings_driver_status ON driver_earnings(driver_id, status);
 
 -- Masked Order In-App Relay Chat Schema
 CREATE TABLE IF NOT EXISTS order_messages (
@@ -794,7 +826,16 @@ def run_migrations(conn):
         ("payment_verified_source", "TEXT"),
         ("promo_opt_in", "BOOLEAN DEFAULT 1"),
         ("promo_longterm_opt_in", "BOOLEAN DEFAULT 0"),
-        ("idempotency_key", "TEXT")
+        ("idempotency_key", "TEXT"),
+        ("delivery_distance_km", "REAL"),
+        ("delivery_base_pay", "REAL DEFAULT 0.0"),
+        ("delivery_distance_pay", "REAL DEFAULT 0.0"),
+        ("delivery_return_pay", "REAL DEFAULT 0.0"),
+        ("delivery_rain_pay", "REAL DEFAULT 0.0"),
+        ("delivery_requires_review", "BOOLEAN DEFAULT 0"),
+        ("delivery_review_status", "TEXT DEFAULT 'not_required'"),
+        ("delivery_reviewed_by", "TEXT"),
+        ("delivery_reviewed_at", "TIMESTAMP")
     ]:
         if col_name not in order_cols:
             try:
@@ -992,6 +1033,12 @@ def init_db(db_path: str):
         ("standard_commission_rate", "0.15"),
         ("delivery_fee_dop", "100.0"),
         ("rain_hazard_fee_dop", "50.0"),
+        ("delivery_included_km", "3.0"),
+        ("delivery_extra_per_km_dop", "25.0"),
+        ("delivery_long_trip_km", "8.0"),
+        ("delivery_return_per_km_dop", "25.0"),
+        ("driver_wait_grace_minutes", "15.0"),
+        ("driver_wait_per_15_min_dop", "50.0"),
         ("max_driver_cash_float_dop", "3000.0"),
         ("dop_to_usd_rate", "60.0"),
     ]:

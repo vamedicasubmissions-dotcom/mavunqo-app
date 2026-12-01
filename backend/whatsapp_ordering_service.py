@@ -66,6 +66,9 @@ class WhatsAppOrderingService:
         items: List[Dict[str, Any]],
         fulfillment_type: str = "delivery",
         delivery_address: str = "",
+        delivery_pin_lat: Optional[float] = None,
+        delivery_pin_lng: Optional[float] = None,
+        driver_tip: float = 0.0,
         customer_notes: str = "",
         attribution_payload: Optional[Dict[str, Any]] = None,
         consent_source: str = "whatsapp_checkout"
@@ -127,8 +130,34 @@ class WhatsAppOrderingService:
             if not order_items_to_insert:
                 raise ValueError("No valid menu items in order.")
 
-            delivery_fee = 150.0 if fulfillment_type == "delivery" else 0.0
-            total_amount = round(subtotal + delivery_fee, 2)
+            def setting_float(key, default):
+                row = conn.execute("SELECT value FROM platform_settings WHERE key = ?", (key,)).fetchone()
+                return float(row["value"]) if row and row["value"] is not None else float(default)
+
+            cap_row = conn.execute(
+                "SELECT rain_mode_active FROM delivery_capacity_settings WHERE location_id = ?",
+                (loc_id,)
+            ).fetchone()
+            rain_active = bool(cap_row["rain_mode_active"]) if cap_row else False
+            from backend.delivery_compensation import calculate_delivery_compensation
+            origin_lat = biz["pickup_pin_lat"] or biz["storefront_pin_lat"]
+            origin_lng = biz["pickup_pin_lng"] or biz["storefront_pin_lng"]
+            delivery_calc = calculate_delivery_compensation(
+                origin_lat, origin_lng, delivery_pin_lat, delivery_pin_lng,
+                base_pay=setting_float("delivery_fee_dop", 100.0),
+                included_km=setting_float("delivery_included_km", 3.0),
+                extra_per_km=setting_float("delivery_extra_per_km_dop", 25.0),
+                rain_pay=setting_float("rain_hazard_fee_dop", 50.0) if rain_active else 0.0,
+                long_trip_threshold_km=setting_float("delivery_long_trip_km", 8.0),
+                return_per_km=setting_float("delivery_return_per_km_dop", 25.0),
+            ) if fulfillment_type == "delivery" else {
+                "delivery_fee": 0.0, "distance_km": None, "base_pay": 0.0,
+                "distance_pay": 0.0, "return_pay": 0.0, "rain_pay": 0.0,
+                "requires_review": False,
+            }
+            delivery_fee = delivery_calc["delivery_fee"]
+            tip_amount = round(max(0.0, float(driver_tip or 0.0)), 2) if fulfillment_type == "delivery" else 0.0
+            total_amount = round(subtotal + delivery_fee + tip_amount, 2)
 
             # Security Guardrail: Cap guest cash orders to prevent ghost orders / food waste
             # Cash orders exceeding RD$ 2,000 must use card pre-payment
@@ -166,14 +195,18 @@ class WhatsAppOrderingService:
                 INSERT INTO orders (
                     id, order_number, business_id, customer_name, customer_phone, customer_email,
                     order_origin, fulfillment_type, delivery_address, customer_notes,
-                    status, subtotal, delivery_fee, total, currency, payment_method,
+                    status, subtotal, delivery_fee, driver_tip,
+                    delivery_pin_lat, delivery_pin_lng, delivery_distance_km,
+                    delivery_base_pay, delivery_distance_pay, delivery_return_pay, delivery_rain_pay,
+                    delivery_requires_review, delivery_review_status,
+                    total, currency, payment_method,
                     cash_due, cash_received, cash_reconciled, customer_alias, phone_hash,
                     attribution_source, status_token, status_token_expires_at,
                     created_at, updated_at
                 ) VALUES (
                     ?, ?, ?, ?, ?, '',
                     ?, ?, ?, ?,
-                    'pending', ?, ?, ?, 'DOP', ?,
+                    'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'DOP', ?,
                     ?, 0.0, 0, ?, ?,
                     ?, ?, ?,
                     CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
@@ -182,7 +215,12 @@ class WhatsAppOrderingService:
                 (
                     order_id, order_num, business_id, customer_alias, customer_phone,
                     source_type, fulfillment_type, delivery_address, customer_notes,
-                    subtotal, delivery_fee, total_amount,
+                    subtotal, delivery_fee, tip_amount,
+                    delivery_pin_lat, delivery_pin_lng, delivery_calc["distance_km"],
+                    delivery_calc["base_pay"], delivery_calc["distance_pay"], delivery_calc["return_pay"], delivery_calc["rain_pay"],
+                    1 if delivery_calc["requires_review"] else 0,
+                    "pending" if delivery_calc["requires_review"] else "not_required",
+                    total_amount,
                     "cash" if is_cash_only else "card",
                     total_amount if is_cash_only else 0.0,
                     customer_alias, phone_hash,

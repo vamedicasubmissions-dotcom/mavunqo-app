@@ -1243,9 +1243,34 @@
       if (hasMobile && (wellnessModeFilter === 'mobile' || mobileOnly)) {
         const mobileNote = document.createElement('div');
         mobileNote.style.cssText = 'background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:0.75rem 1rem; margin-bottom:1.1rem; font-size:0.84rem; color:#78350f; line-height:1.45;';
-        mobileNote.innerHTML = t.mobile_expect_html || `<strong>🚗 What to expect for mobile visits:</strong> Your therapist brings a portable table, fresh linens, and oils. Just have a quiet space ready—setup and teardown do not cut into your session time.`;
+        mobileNote.innerHTML = t.mobile_expect_html || `<strong>🚗 Mobile visit:</strong> Confirm the address, access instructions, available space, what the provider brings, and any travel charge before the appointment.`;
         container.appendChild(mobileNote);
       }
+
+      // Reusable vertical standard: every wellness provider gets the same clear
+      // booking checkpoints while their services, prices, policies and identity remain unique.
+      const bookingStandard = document.createElement('section');
+      bookingStandard.setAttribute('aria-label', t.wellness_booking_standard_title || 'Book with clarity');
+      bookingStandard.style.cssText = 'background:#f8fafc; border:1px solid #dbe5e3; border-radius:12px; padding:1rem; margin-bottom:1.25rem;';
+      const standardItems = [
+        ['1', t.wellness_standard_service || 'Choose the goal, service and duration'],
+        ['2', t.wellness_standard_location || 'Confirm the service area and exact visit location'],
+        ['3', t.wellness_standard_price || 'Confirm the total price, including any travel charge'],
+        ['4', t.wellness_standard_policy || 'Review preparation, late-arrival and cancellation terms']
+      ];
+      bookingStandard.innerHTML = `
+        <h3 style="font-size:1.05rem; font-weight:800; color:#09433D; margin:0 0 0.35rem;">${t.wellness_booking_standard_title || 'Book with clarity'}</h3>
+        <p style="font-size:0.84rem; line-height:1.45; color:#475569; margin:0 0 0.8rem;">${t.wellness_booking_standard_intro || 'The provider confirms the visit details before the appointment. Share relevant needs privately and never include sensitive medical records in the request.'}</p>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:0.55rem;">
+          ${standardItems.map(([number, label]) => `
+            <div style="display:flex; gap:0.55rem; align-items:flex-start; background:#fff; border:1px solid #e2e8f0; border-radius:9px; padding:0.65rem;">
+              <span aria-hidden="true" style="display:inline-flex; align-items:center; justify-content:center; min-width:1.45rem; height:1.45rem; border-radius:50%; background:#116B62; color:#fff; font-size:0.72rem; font-weight:800;">${number}</span>
+              <span style="font-size:0.82rem; line-height:1.35; color:#334155; font-weight:650;">${label}</span>
+            </div>`).join('')}
+        </div>
+        <p style="font-size:0.78rem; line-height:1.45; color:#64748b; margin:0.8rem 0 0;">${t.wellness_safety_note || 'Massage and spa services are not emergency care. Tell the provider about relevant injuries, pregnancy, recent procedures, allergies or other suitability concerns before service; seek qualified medical advice when needed.'}</p>
+      `;
+      container.appendChild(bookingStandard);
 
       // 2. Group services by customer goal
       const groups = [

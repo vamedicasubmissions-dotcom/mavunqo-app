@@ -523,6 +523,12 @@ class MavunqoRequestHandler(http.server.SimpleHTTPRequestHandler):
                 return self.send_json({"error": "Forbidden: Dispatcher role required"}, 403)
             return self.send_json(service.get_dispatcher_queue())
 
+        if path == "/api/dispatcher/driver-earnings":
+            user = self.get_auth_user()
+            if not user or user.get("role") not in ("admin", "manager", "staff"):
+                return self.send_json({"error": "Forbidden: Dispatcher role required"}, 403)
+            return self.send_json(service.get_driver_earnings(query.get("status", [None])[0]))
+
         if path == "/api/dispatcher/merchant-settlements":
             user = self.get_auth_user()
             if not user or user.get("role") not in ("admin", "manager", "staff"):
@@ -883,6 +889,50 @@ class MavunqoRequestHandler(http.server.SimpleHTTPRequestHandler):
                     dispatcher_id=user["uid"]
                 )
                 return self.send_json(res)
+            except Exception as e:
+                return self.send_json({"error": str(e)}, 400)
+
+        if path == "/api/dispatcher/delivery-review":
+            user = self.get_auth_user()
+            if not user or user.get("role") not in ("admin", "manager", "staff"):
+                return self.send_json({"error": "Forbidden: Dispatcher role required"}, 403)
+            data = self.read_json_body()
+            try:
+                return self.send_json(service.review_long_delivery(
+                    order_id=data.get("order_id", ""), dispatcher_id=user["uid"],
+                    approved=bool(data.get("approved", False)), notes=data.get("notes")
+                ))
+            except PermissionError as e:
+                return self.send_json({"error": str(e)}, 403)
+            except Exception as e:
+                return self.send_json({"error": str(e)}, 400)
+
+        if path == "/api/dispatcher/driver-earnings/waiting":
+            user = self.get_auth_user()
+            if not user or user.get("role") not in ("admin", "manager", "staff"):
+                return self.send_json({"error": "Forbidden: Dispatcher role required"}, 403)
+            data = self.read_json_body()
+            try:
+                return self.send_json(service.adjust_driver_waiting_pay(
+                    order_id=data.get("order_id", ""), dispatcher_id=user["uid"],
+                    waiting_minutes=int(data.get("waiting_minutes", 0)), notes=data.get("notes")
+                ))
+            except PermissionError as e:
+                return self.send_json({"error": str(e)}, 403)
+            except Exception as e:
+                return self.send_json({"error": str(e)}, 400)
+
+        if path == "/api/dispatcher/driver-earnings/pay":
+            user = self.get_auth_user()
+            if not user or user.get("role") not in ("admin", "manager", "staff"):
+                return self.send_json({"error": "Forbidden: Dispatcher role required"}, 403)
+            data = self.read_json_body()
+            try:
+                return self.send_json(service.mark_driver_earning_paid(
+                    order_id=data.get("order_id", ""), dispatcher_id=user["uid"], notes=data.get("notes")
+                ))
+            except PermissionError as e:
+                return self.send_json({"error": str(e)}, 403)
             except Exception as e:
                 return self.send_json({"error": str(e)}, 400)
 

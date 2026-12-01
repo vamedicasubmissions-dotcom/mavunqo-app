@@ -93,6 +93,7 @@
         <button type="button" onclick="setFilter('interested', this)" class="btn btn-sm btn-outline">Interested</button>
         <button type="button" onclick="setFilter('in_person', this)" class="btn btn-sm btn-outline">In-Person Visit</button>
         <button type="button" onclick="setFilter('callback', this)" class="btn btn-sm btn-outline">Specialist Callback</button>
+        <button type="button" onclick="setFilter('scheduled', this)" class="btn btn-sm btn-outline">📅 Scheduled / Due</button>
         <button type="button" onclick="setFilter('signed_up', this)" class="btn btn-sm btn-outline">Signed Up</button>
         <button type="button" onclick="setFilter('not_interested', this)" class="btn btn-sm btn-outline">Not Interested</button>
         <button type="button" id="nearMeBtn" onclick="sortNearMe()" class="btn btn-sm btn-outline" style="border-color:var(--primary); color:var(--primary);">📍 Near Me</button>
@@ -243,7 +244,17 @@
     }
 
     function renderLeads() {
-      const leads = currentFilter === "all" ? allLeads : allLeads.filter(l => l.status === currentFilter);
+      let leads = allLeads;
+      if (currentFilter === "scheduled") {
+        leads = allLeads
+          .filter(l => Boolean(l.next_followup_at) && l.status !== "not_interested" && l.status !== "signed_up")
+          .sort((a, b) => String(a.next_followup_at).localeCompare(String(b.next_followup_at)));
+      } else if (currentFilter !== "all") {
+        leads = allLeads.filter(l => l.status === currentFilter);
+      }
+      const currentUserRole = (() => {
+        try { return (JSON.parse(localStorage.getItem("mavunqo_user") || "{}").role || ""); } catch { return ""; }
+      })();
       const list = document.getElementById("leadsList");
       if (!leads.length) {
         list.innerHTML = '<div style="background:#fff; padding:1.5rem; border-radius:12px; border:1px solid var(--border); color:var(--text-secondary);">No leads yet. Add your first business above!</div>';
@@ -265,6 +276,8 @@
         const emailBtn = l.email
           ? `<a href="mailto:${l.email}?subject=${encodeURIComponent('MAVUNQO.com — Más clientes sin costo fijo')}&body=${waText}" class="btn btn-sm btn-outline" style="font-weight:750;">✉️ Email (${l.email})</a>`
           : '';
+        const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((l.business_name || '') + ' ' + (l.town || 'Sosúa') + ' Dominican Republic')}`;
+        const prefillRegUrl = `/register?name=${encodeURIComponent(l.business_name || '')}&phone=${encodeURIComponent(l.phone || '')}&email=${encodeURIComponent(l.email || '')}&town=${encodeURIComponent(l.town || '')}`;
         return `
           <div style="background:#fff; border:1px solid var(--border); border-radius:14px; padding:1rem; margin-bottom:0.85rem; ${isNotInterested ? 'opacity:0.72;' : ''}">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.5rem;">
@@ -276,8 +289,9 @@
               <span style="font-size:0.75rem; font-weight:800; padding:0.2rem 0.6rem; border-radius:999px; background:${isNotInterested ? '#fee2e2; color:#991b1b' : '#f1f5f9'};">${l.status.toUpperCase()}</span>
             </div>
             ${isNotInterested ? `
-              <div style="font-size:0.82rem; font-weight:750; color:#991b1b; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:0.55rem 0.75rem;">
-                🔒 Lead locked (Not Interested). Only an admin can reopen this account.
+              <div style="font-size:0.82rem; font-weight:750; color:#991b1b; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:0.55rem 0.75rem; display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                <span>🔒 Lead locked (Not Interested). Only an admin can reopen this account.</span>
+                ${currentUserRole === 'admin' ? `<button onclick="logCall('${l.id}','new')" class="btn btn-sm btn-outline" style="font-size:0.75rem; font-weight:800; color:#0f766e; border-color:#0f766e;">🔓 Reopen Lead</button>` : ''}
               </div>
             ` : `
               <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.65rem; align-items:center;">
@@ -287,6 +301,8 @@
                 }
                 <a href="https://wa.me/${digits}?text=${waText}" target="_blank" class="btn btn-sm btn-outline" style="font-weight:800; color:#15803d; border-color:#86efac;">💬 ${isInsuranceProspect ? 'Partnership Intro' : 'WhatsApp Pitch (Preferred)'}</a>
                 ${emailBtn}
+                <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline" style="font-weight:750;">🗺️ Directions</a>
+                <a href="${prefillRegUrl}" target="_blank" class="btn btn-sm btn-outline" style="font-weight:750;">📝 Pre-Filled Signup</a>
               </div>
               <div style="display:flex; gap:0.4rem; flex-wrap:wrap; align-items:center;">
                 <input id="note_${l.id}" class="input-field" placeholder="Call / visit notes..." value="${(l.notes || '').replace(/"/g, '&quot;')}" style="flex:1; min-width:150px; padding:0.35rem 0.6rem; font-size:0.82rem;">

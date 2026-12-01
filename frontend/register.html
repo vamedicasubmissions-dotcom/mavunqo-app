@@ -161,6 +161,16 @@
         opt.textContent = `${l.name} (${l.status === 'active' ? 'Active Pilot' : 'Staged Expansion'})`;
         locSelect.appendChild(opt);
       });
+
+      const qp = new URLSearchParams(window.location.search);
+      if (qp.get("name")) document.getElementById("tradingName").value = qp.get("name");
+      if (qp.get("phone")) document.getElementById("ownerPhone").value = qp.get("phone");
+      if (qp.get("email")) document.getElementById("ownerEmail").value = qp.get("email");
+      if (qp.get("town")) {
+        const qTown = qp.get("town").toLowerCase();
+        const match = locations.find(l => l.name.toLowerCase().includes(qTown));
+        if (match) locSelect.value = match.id;
+      }
     }
 
     async function submitRegistration() {

@@ -1,5 +1,7 @@
 # MAVUNQO Business Workflow Template
 
+Implemented vertical reference: [Mobile Massage Vertical Template](MOBILE_MASSAGE_VERTICAL_TEMPLATE.md)
+
 Use this after a representative confirms that a business wants to participate. The goal is to document how the business already works, identify safe improvements, obtain owner approval, and only then digitize it.
 
 ## Form Delivery Requirements
