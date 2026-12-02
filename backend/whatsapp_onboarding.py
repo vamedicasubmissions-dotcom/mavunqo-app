@@ -86,20 +86,9 @@ def _connection(db_path: str):
 
 
 def _category_key(value: str) -> str:
-    text = (value or "").lower()
-    groups = [
-        ("food", ("food", "restaurant", "restaurante", "comida", "cafe", "bar", "colmado")),
-        ("wellness", ("massage", "masaje", "spa", "beauty", "belleza", "salon", "therapy", "terapia", "health", "salud")),
-        ("lodging", ("hotel", "villa", "hostel", "lodging", "alojamiento", "rental", "hospedaje")),
-        ("tours", ("tour", "excursion", "waterfall", "charcos", "catamaran", "activity", "actividad")),
-        ("auto", ("auto", "car", "vehicle", "vehiculo", "mechanic", "mecanico", "dealer", "rent a car")),
-        ("professional", ("legal", "law", "abogado", "account", "contable", "insurance", "seguro", "consult")),
-        ("retail", ("retail", "tienda", "fashion", "ropa", "grocery", "market", "shop")),
-    ]
-    for key, terms in groups:
-        if any(term in text for term in terms):
-            return key
-    return "general"
+    from .domains.onboarding import classify_onboarding_category
+
+    return classify_onboarding_category(value)
 
 
 class WhatsAppOnboardingService:
