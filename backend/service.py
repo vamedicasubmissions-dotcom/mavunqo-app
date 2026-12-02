@@ -337,15 +337,11 @@ class MavunqoService:
         if not self.verify_business_ownership(user_id, business_id):
             raise PermissionError("Access denied.")
 
-        with self.get_connection() as conn:
-            rows = conn.execute(
-                """SELECT id, sender_name, sender_contact, message, status, created_at
-                   FROM contact_requests
-                   WHERE business_id = ?
-                   ORDER BY created_at DESC""",
-                (business_id,)
-            ).fetchall()
-            return [dict(r) for r in rows]
+        from .domains.merchants import (
+            get_business_contact_requests as domain_get_business_contact_requests,
+        )
+
+        return domain_get_business_contact_requests(self.get_connection, business_id)
 
     # -------------------------------------------------------------
     # Merchant Catalog & Menu Item Management (Price, Photos, Availability)

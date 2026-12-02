@@ -47,3 +47,19 @@ def get_admin_applications(connection_factory, status: Optional[str] = None) -> 
         return [dict(r) for r in rows]
     finally:
         conn.close()
+
+
+def get_business_contact_requests(connection_factory, business_id: str) -> list[dict]:
+    """Return contact requests for business_id ordered newest-first."""
+    conn = connection_factory()
+    try:
+        rows = conn.execute(
+            """SELECT id, sender_name, sender_contact, message, status, created_at
+               FROM contact_requests
+               WHERE business_id = ?
+               ORDER BY created_at DESC""",
+            (business_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()

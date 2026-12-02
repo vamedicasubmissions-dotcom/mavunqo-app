@@ -5,6 +5,7 @@ import unittest
 from backend.db import init_db
 from backend.domains.merchants import (
     get_admin_applications as domain_get_admin_applications,
+    get_business_contact_requests as domain_get_business_contact_requests,
     get_owner_businesses as domain_get_owner_businesses,
 )
 from backend.service import MavunqoService
@@ -117,6 +118,66 @@ class TestMerchantDomain(unittest.TestCase):
         self.assertEqual(approved[0]["owner_name"], "Bob Owner")
 
         self.assertEqual(self.service.get_admin_applications(status="suspended"), [])
+
+    def test_business_contact_requests_denial_isolation_order_fields_and_empty(self):
+        with self.service.get_connection() as c:
+            c.execute(
+                """INSERT INTO users (id, email, password_hash, full_name, role)
+                   VALUES ('usr_cr_1', 'cr1@example.com', 'hash', 'Owner One', 'owner'),
+                          ('usr_cr_2', 'cr2@example.com', 'hash', 'Owner Two', 'owner'),
+                          ('usr_cr_adm', 'cradm@example.com', 'hash', 'Admin User', 'admin')"""
+            )
+            c.execute(
+                """INSERT INTO categories (id, slug, name_en, name_es, icon, sort_order)
+                   VALUES ('cat_cr', 'food', 'Food', 'Comida', 'utensils', 1)"""
+            )
+            c.execute(
+                """INSERT INTO locations (id, name, region, status, is_launch_market, sort_order)
+                   VALUES ('loc_cr', 'Sosua', 'Puerto Plata Province', 'active', 1, 1)"""
+            )
+            c.execute(
+                """INSERT INTO businesses (
+                       id, owner_id, trading_name, slug, category_id, primary_location_id,
+                       description_en, description_es, status
+                   )
+                   VALUES
+                   ('biz_cr_1', 'usr_cr_1', 'Biz One', 'biz-one', 'cat_cr', 'loc_cr', 'En', 'Es', 'approved'),
+                   ('biz_cr_2', 'usr_cr_2', 'Biz Two', 'biz-two', 'cat_cr', 'loc_cr', 'En', 'Es', 'approved'),
+                   ('biz_cr_empty', 'usr_cr_1', 'Biz Empty', 'biz-empty', 'cat_cr', 'loc_cr', 'En', 'Es', 'approved')"""
+            )
+            c.execute(
+                """INSERT INTO contact_requests (
+                       id, business_id, sender_name, sender_contact, message, status, created_at
+                   )
+                   VALUES
+                   ('req_old', 'biz_cr_1', 'Maria', '809-555-0101', 'Older inquiry', 'new', '2026-01-01 10:00:00'),
+                   ('req_new', 'biz_cr_1', 'Carlos', 'carlos@example.com', 'Newer inquiry', 'read', '2026-02-01 10:00:00'),
+                   ('req_other', 'biz_cr_2', 'Other', '809-555-0202', 'Other biz inquiry', 'new', '2026-03-01 10:00:00')"""
+            )
+            c.commit()
+
+        with self.assertRaises(PermissionError) as ctx:
+            self.service.get_business_contact_requests("usr_cr_2", "biz_cr_1")
+        self.assertEqual(str(ctx.exception), "Access denied.")
+
+        with self.assertRaises(PermissionError):
+            self.service.get_business_contact_requests("usr_unknown", "biz_cr_1")
+
+        owner_rows = self.service.get_business_contact_requests("usr_cr_1", "biz_cr_1")
+        direct_rows = domain_get_business_contact_requests(self.service.get_connection, "biz_cr_1")
+        admin_rows = self.service.get_business_contact_requests("usr_cr_adm", "biz_cr_1")
+        self.assertEqual(owner_rows, direct_rows)
+        self.assertEqual(admin_rows, owner_rows)
+        self.assertEqual([r["id"] for r in owner_rows], ["req_new", "req_old"])
+        self.assertEqual(
+            set(owner_rows[0].keys()),
+            {"id", "sender_name", "sender_contact", "message", "status", "created_at"},
+        )
+        self.assertEqual(owner_rows[0]["sender_name"], "Carlos")
+        self.assertEqual(owner_rows[0]["status"], "read")
+
+        self.assertEqual(self.service.get_business_contact_requests("usr_cr_1", "biz_cr_empty"), [])
+        self.assertEqual(domain_get_business_contact_requests(self.service.get_connection, "biz_cr_empty"), [])
 
 
 if __name__ == "__main__":
