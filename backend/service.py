@@ -35,14 +35,14 @@ class MavunqoService:
     # Metadata: Categories and Locations
     # -------------------------------------------------------------
     def get_categories(self):
-        with self.get_connection() as conn:
-            rows = conn.execute("SELECT * FROM categories ORDER BY sort_order ASC").fetchall()
-            return [dict(r) for r in rows]
+        from .domains.directory import get_categories as domain_get_categories
+
+        return domain_get_categories(self.get_connection)
 
     def get_locations(self):
-        with self.get_connection() as conn:
-            rows = conn.execute("SELECT * FROM locations ORDER BY sort_order ASC").fetchall()
-            return [dict(r) for r in rows]
+        from .domains.directory import get_locations as domain_get_locations
+
+        return domain_get_locations(self.get_connection)
 
     # -------------------------------------------------------------
     # Public Directory & Search
