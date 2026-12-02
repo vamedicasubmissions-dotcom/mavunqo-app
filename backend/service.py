@@ -2045,18 +2045,14 @@ class MavunqoService:
         return {"success": True, "requests_enabled": bool(requests_enabled)}
 
     def calculate_request_deadline(self, business: dict, action_type: str, requested_time: datetime = None) -> datetime:
-        now_utc = datetime.now(timezone.utc)
-        # Immediate food/dining requests: 15 minutes from submission
-        if action_type in ("request_order", "immediate_order") or business.get("category_slug") == "dining-food":
-            return now_utc + timedelta(minutes=15)
-        # Scheduled appointments, quotes, retail pickup: 2 business hours bounded by requested fulfillment time
-        deadline = now_utc + timedelta(hours=2)
-        if requested_time:
-            # If requested time is sooner than 2 hours, bound deadline by requested time
-            req_utc = requested_time if requested_time.tzinfo else requested_time.replace(tzinfo=timezone.utc)
-            if req_utc < deadline and req_utc > now_utc:
-                deadline = req_utc
-        return deadline
+        from .domains.merchant_requests import calculate_request_deadline as domain_calculate_request_deadline
+
+        return domain_calculate_request_deadline(
+            business=business,
+            action_type=action_type,
+            requested_time=requested_time,
+            now_utc=datetime.now(timezone.utc),
+        )
 
     def create_merchant_request(self, payload: dict):
         biz_id = payload.get("business_id")
