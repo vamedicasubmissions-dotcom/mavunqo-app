@@ -83,3 +83,32 @@ def get_restaurant_menu(connection_factory, business_id_or_slug: str) -> dict:
         }
     finally:
         conn.close()
+
+
+def get_merchant_orders(connection_factory, business_id: str, status_filter: str = "") -> list[dict]:
+    """Return newest-first merchant orders with nested items for an authorized business."""
+    sql = """SELECT id, order_number, customer_name, customer_phone, customer_email,
+                    order_origin, fulfillment_type, delivery_address, customer_notes,
+                    status, subtotal, delivery_fee, total, currency, payment_method,
+                    cash_received, cash_reconciled, estimated_ready_at,
+                    created_at, updated_at
+             FROM orders
+             WHERE business_id = ?"""
+    params = [business_id]
+    if status_filter:
+        sql += " AND status = ?"
+        params.append(status_filter)
+    sql += " ORDER BY created_at DESC"
+
+    conn = connection_factory()
+    try:
+        order_rows = conn.execute(sql, params).fetchall()
+        orders = []
+        for o in order_rows:
+            od = dict(o)
+            items = conn.execute("SELECT * FROM order_items WHERE order_id = ?", (od["id"],)).fetchall()
+            od["items"] = [dict(it) for it in items]
+            orders.append(od)
+        return orders
+    finally:
+        conn.close()

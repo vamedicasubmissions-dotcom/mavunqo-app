@@ -962,29 +962,9 @@ class MavunqoService:
         if not self.verify_business_ownership(user_id, business_id):
             raise PermissionError("Access denied.")
 
-        sql = """SELECT id, order_number, customer_name, customer_phone, customer_email,
-                        order_origin, fulfillment_type, delivery_address, customer_notes,
-                        status, subtotal, delivery_fee, total, currency, payment_method,
-                        cash_received, cash_reconciled, estimated_ready_at,
-                        created_at, updated_at
-                 FROM orders
-                 WHERE business_id = ?"""
-        params = [business_id]
-        if status_filter:
-            sql += " AND status = ?"
-            params.append(status_filter)
-        sql += " ORDER BY created_at DESC"
+        from .domains.ordering import get_merchant_orders as domain_get_merchant_orders
 
-        with self.get_connection() as conn:
-            order_rows = conn.execute(sql, params).fetchall()
-            orders = []
-            for o in order_rows:
-                od = dict(o)
-                # fetch items
-                items = conn.execute("SELECT * FROM order_items WHERE order_id = ?", (od["id"],)).fetchall()
-                od["items"] = [dict(it) for it in items]
-                orders.append(od)
-            return orders
+        return domain_get_merchant_orders(self.get_connection, business_id, status_filter)
 
     def update_order_status(self, user_id: str, business_id: str, order_id: str, new_status: str,
                             estimated_minutes: int = 0, reason: str = "", cash_received: float = None):
