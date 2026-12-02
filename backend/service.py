@@ -48,18 +48,15 @@ class MavunqoService:
     # Public Directory & Search
     # -------------------------------------------------------------
     def search_businesses(self, q: str = "", category_id: str = "", location_id: str = "", lang: str = "en"):
-        from .domains.directory import (
-            build_search_query,
-            fetch_search_results,
-            normalize_search_filters,
-            record_search_event,
-        )
+        from .domains.directory import search_businesses as domain_search_businesses
 
-        q, category_id, location_id = normalize_search_filters(q, category_id, location_id)
-        sql, params = build_search_query(q, category_id, location_id)
-        results = fetch_search_results(self.get_connection, sql, params)
-        record_search_event(self.get_connection, q, category_id, location_id, len(results))
-        return results
+        return domain_search_businesses(
+            self.get_connection,
+            q=q,
+            category_id=category_id,
+            location_id=location_id,
+            lang=lang,
+        )
 
     def get_business_by_slug(self, slug: str, require_approved: bool = True):
         from .domains.directory import get_business_by_slug as domain_get_business_by_slug

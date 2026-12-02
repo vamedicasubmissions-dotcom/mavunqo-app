@@ -14,6 +14,7 @@ from backend.domains.directory import (
     normalize_search_filters,
     record_search_event,
     resolve_location_alias,
+    search_businesses as domain_search_businesses,
 )
 from backend.service import MavunqoService
 
@@ -464,6 +465,75 @@ class TestDirectoryMetadataReads(unittest.TestCase):
 
         self.assertIsNone(self.service.get_business_by_slug("orch-missing"))
         self.assertIsNone(domain_get_business_by_slug(self.service.get_connection, "orch-missing"))
+
+    def test_search_orchestration_results_and_single_event_per_call(self):
+        with self.service.get_connection() as c:
+            c.execute(
+                """INSERT INTO users (id, email, password_hash, full_name, role)
+                   VALUES ('usr_s_orch', 'sorch@example.com', 'hash', 'Search Orch', 'owner')"""
+            )
+            c.execute(
+                """INSERT INTO categories (id, slug, name_en, name_es, icon, sort_order)
+                   VALUES ('cat_s_orch', 'dining', 'Dining', 'Restaurantes', 'utensils', 1)"""
+            )
+            c.execute(
+                """INSERT INTO locations (id, name, region, status, is_launch_market, sort_order)
+                   VALUES ('loc_sosua', 'Sosua', 'Puerto Plata Province', 'active', 1, 1)"""
+            )
+            c.execute(
+                """INSERT INTO businesses (id, owner_id, trading_name, slug, category_id, primary_location_id, description_en, description_es, status)
+                   VALUES ('biz_s_1', 'usr_s_orch', 'Bay Cafe', 'bay-cafe', 'cat_s_orch', 'loc_sosua', 'Morning cafe', 'Cafe manana', 'approved'),
+                          ('biz_s_pend', 'usr_s_orch', 'Bay Hidden', 'bay-hidden', 'cat_s_orch', 'loc_sosua', 'Hidden cafe', 'Cafe oculto', 'pending')"""
+            )
+            c.commit()
+
+        facade_match = self.service.search_businesses(
+            q="  Bay ",
+            category_id="dining",
+            location_id="Sosua",
+            lang="es",
+        )
+        direct_match = domain_search_businesses(
+            self.service.get_connection,
+            q="  Bay ",
+            category_id="dining",
+            location_id="Sosua",
+            lang="es",
+        )
+        self.assertEqual(facade_match, direct_match)
+        self.assertEqual([r["id"] for r in facade_match], ["biz_s_1"])
+
+        empty_res = self.service.search_businesses(q="no-such-match", lang="en")
+        self.assertEqual(empty_res, [])
+
+        with self.service.get_connection() as c:
+            events = [
+                dict(r)
+                for r in c.execute(
+                    "SELECT query_text, category_id, location_id, results_count FROM search_events ORDER BY rowid ASC"
+                ).fetchall()
+            ]
+
+        self.assertEqual(len(events), 3)
+        self.assertEqual(
+            events[0],
+            {
+                "query_text": "bay",
+                "category_id": "cat_s_orch",
+                "location_id": "loc_sosua",
+                "results_count": 1,
+            },
+        )
+        self.assertEqual(events[1], events[0])
+        self.assertEqual(
+            events[2],
+            {
+                "query_text": "no-such-match",
+                "category_id": None,
+                "location_id": None,
+                "results_count": 0,
+            },
+        )
 
 
 if __name__ == "__main__":

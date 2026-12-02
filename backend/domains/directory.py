@@ -249,3 +249,19 @@ def get_business_by_slug(
         return biz
     finally:
         conn.close()
+
+
+def search_businesses(
+    connection_factory,
+    q: str = "",
+    category_id: str = "",
+    location_id: str = "",
+    lang: str = "en",
+) -> list[dict]:
+    """Normalize filters, query approved directory listings, and record one search event."""
+    del lang  # Preserved on signature for compatibility with service facade.
+    q, category_id, location_id = normalize_search_filters(q, category_id, location_id)
+    sql, params = build_search_query(q, category_id, location_id)
+    results = fetch_search_results(connection_factory, sql, params)
+    record_search_event(connection_factory, q, category_id, location_id, len(results))
+    return results
