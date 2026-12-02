@@ -30,3 +30,20 @@ def get_lodging_units(connection_factory, business_id_or_slug: str) -> dict:
         }
     finally:
         conn.close()
+
+
+def get_staff_reservations(connection_factory, business_id: str) -> list[dict]:
+    """Return lodging reservations joined with unit metadata for an authorized business."""
+    conn = connection_factory()
+    try:
+        rows = conn.execute(
+            """SELECT r.*, u.unit_number, u.name_en AS unit_name_en, u.unit_type
+               FROM reservations r
+               JOIN lodging_units u ON r.unit_id = u.id
+               WHERE r.business_id = ?
+               ORDER BY r.check_in_date ASC, r.created_at DESC""",
+            (business_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()

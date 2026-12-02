@@ -1187,16 +1187,9 @@ class MavunqoService:
         if not self.verify_business_ownership(user_id, business_id):
             raise PermissionError("Access denied.")
 
-        with self.get_connection() as conn:
-            rows = conn.execute(
-                """SELECT r.*, u.unit_number, u.name_en AS unit_name_en, u.unit_type
-                   FROM reservations r
-                   JOIN lodging_units u ON r.unit_id = u.id
-                   WHERE r.business_id = ?
-                   ORDER BY r.check_in_date ASC, r.created_at DESC""",
-                (business_id,)
-            ).fetchall()
-            return [dict(r) for r in rows]
+        from .domains.lodging import get_staff_reservations as domain_get_staff_reservations
+
+        return domain_get_staff_reservations(self.get_connection, business_id)
 
     def process_staff_checkin(self, user_id: str, business_id: str, reservation_id: str,
                               cash_collected: float, staff_notes: str = ""):
