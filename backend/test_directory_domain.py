@@ -6,6 +6,7 @@ from backend.db import init_db
 from backend.domains.directory import (
     build_search_query,
     fetch_search_results,
+    fetch_storefront_business_row,
     fetch_storefront_children,
     get_categories,
     get_locations,
@@ -330,6 +331,70 @@ class TestDirectoryMetadataReads(unittest.TestCase):
             empty_svcs, empty_areas = fetch_storefront_children(c, "biz_does_not_exist")
             self.assertEqual(empty_svcs, [])
             self.assertEqual(empty_areas, [])
+
+    def test_storefront_business_row_lookup_approved_pending_missing_and_redaction(self):
+        with self.service.get_connection() as c:
+            c.execute(
+                """INSERT INTO users (id, email, password_hash, full_name, role)
+                   VALUES ('usr_row', 'row@example.com', 'hash', 'Row Owner', 'owner'),
+                          ('usr_admin', 'admin_row@example.com', 'hash', 'Admin Row', 'admin')"""
+            )
+            c.execute(
+                """INSERT INTO categories (id, slug, name_en, name_es, icon, sort_order)
+                   VALUES ('cat_row', 'wellness', 'Wellness', 'Bienestar', 'spa', 1)"""
+            )
+            c.execute(
+                """INSERT INTO locations (id, name, region, status, is_launch_market, sort_order)
+                   VALUES ('loc_row', 'Sosua', 'Puerto Plata Province', 'active', 1, 1)"""
+            )
+            c.execute(
+                """INSERT INTO businesses (
+                       id, owner_id, trading_name, legal_name, slug, category_id,
+                       primary_location_id, description_en, description_es, status,
+                       rnc_tax_id, rejection_reason, approved_by
+                   )
+                   VALUES (
+                       'biz_row_app', 'usr_row', 'Approved Spa', 'Approved Spa SRL', 'approved-spa',
+                       'cat_row', 'loc_row', 'Desc EN', 'Desc ES', 'approved',
+                       '123456789', NULL, 'usr_admin'
+                   ),
+                   (
+                       'biz_row_pend', 'usr_row', 'Pending Spa', 'Pending Spa SRL', 'pending-spa',
+                       'cat_row', 'loc_row', 'Desc EN', 'Desc ES', 'pending',
+                       '987654321', 'Needs docs', NULL
+                   )"""
+            )
+            c.commit()
+
+        with self.service.get_connection() as c:
+            app_row = fetch_storefront_business_row(c, "approved-spa")
+            self.assertIsNotNone(app_row)
+            self.assertEqual(app_row["id"], "biz_row_app")
+            self.assertEqual(app_row["category_slug"], "wellness")
+            self.assertEqual(app_row["location_name"], "Sosua")
+            self.assertEqual(app_row["legal_name"], "Approved Spa SRL")
+
+            self.assertIsNone(fetch_storefront_business_row(c, "pending-spa"))
+            pend_row = fetch_storefront_business_row(c, "pending-spa", require_approved=False)
+            self.assertIsNotNone(pend_row)
+            self.assertEqual(pend_row["id"], "biz_row_pend")
+            self.assertEqual(pend_row["rejection_reason"], "Needs docs")
+
+            self.assertIsNone(fetch_storefront_business_row(c, "missing-slug"))
+
+        # Facade redaction regression and internal override parity
+        public_app = self.service.get_business_by_slug("approved-spa")
+        self.assertIsNotNone(public_app)
+        for private_key in ("legal_name", "rnc_tax_id", "rejection_reason", "approved_by"):
+            self.assertNotIn(private_key, public_app)
+
+        self.assertIsNone(self.service.get_business_by_slug("pending-spa"))
+        internal_pend = self.service.get_business_by_slug("pending-spa", require_approved=False)
+        self.assertIsNotNone(internal_pend)
+        self.assertEqual(internal_pend["legal_name"], "Pending Spa SRL")
+        self.assertEqual(internal_pend["rnc_tax_id"], "987654321")
+        self.assertEqual(internal_pend["rejection_reason"], "Needs docs")
+        self.assertIsNone(self.service.get_business_by_slug("missing-slug"))
 
 
 if __name__ == "__main__":

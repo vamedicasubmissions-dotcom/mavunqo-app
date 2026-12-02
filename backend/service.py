@@ -63,22 +63,15 @@ class MavunqoService:
 
     def get_business_by_slug(self, slug: str, require_approved: bool = True):
         with self.get_connection() as conn:
-            sql = """
-                SELECT b.*, c.name_en AS category_name_en, c.name_es AS category_name_es, c.slug AS category_slug,
-                       l.name AS location_name, l.status AS location_status
-                FROM businesses b
-                JOIN categories c ON b.category_id = c.id
-                JOIN locations l ON b.primary_location_id = l.id
-                WHERE b.slug = ?
-            """
-            if require_approved:
-                sql += " AND b.status = 'approved'"
-            row = conn.execute(sql, (slug,)).fetchone()
-            if not row:
-                return None
-            biz = dict(row)
+            from .domains.directory import (
+                fetch_storefront_business_row,
+                fetch_storefront_children,
+            )
 
-            from .domains.directory import fetch_storefront_children
+            biz = fetch_storefront_business_row(conn, slug, require_approved=require_approved)
+            if not biz:
+                return None
+
             biz["services"], biz["service_areas"] = fetch_storefront_children(conn, biz["id"])
 
             # Parse hours if present

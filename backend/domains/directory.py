@@ -198,3 +198,25 @@ def fetch_storefront_children(conn, business_id: str) -> tuple[list[dict], list[
     ).fetchall()
     service_areas = [dict(sar) for sar in sa_rows]
     return services, service_areas
+
+
+def fetch_storefront_business_row(
+    conn,
+    slug: str,
+    require_approved: bool = True,
+) -> Optional[dict]:
+    """Fetch a single storefront business row by slug using the caller's connection."""
+    sql = """
+        SELECT b.*, c.name_en AS category_name_en, c.name_es AS category_name_es, c.slug AS category_slug,
+               l.name AS location_name, l.status AS location_status
+        FROM businesses b
+        JOIN categories c ON b.category_id = c.id
+        JOIN locations l ON b.primary_location_id = l.id
+        WHERE b.slug = ?
+    """
+    if require_approved:
+        sql += " AND b.status = 'approved'"
+    row = conn.execute(sql, (slug,)).fetchone()
+    if not row:
+        return None
+    return dict(row)
