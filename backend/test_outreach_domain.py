@@ -4,7 +4,10 @@ import unittest
 
 from backend.db import init_db
 from backend.domains.outreach import (
+    UNANSWERED_ESCALATION_NOTE,
+    UNANSWERED_ESCALATION_THRESHOLD,
     VALID_OUTREACH_STATUSES,
+    apply_unanswered_call_escalation,
     normalize_outreach_call_input,
 )
 from backend.seed import seed_database
@@ -71,6 +74,50 @@ class TestOutreachServiceFacadeValidationOrder(unittest.TestCase):
         with self.assertRaises(ValueError) as ctx:
             self.service.log_outreach_call("unknown_user", "unknown_lead", "invalid_status")
         self.assertEqual(str(ctx.exception), "Invalid outreach status.")
+
+
+class TestOutreachUnansweredEscalation(unittest.TestCase):
+    def test_below_threshold_increments_without_escalation_and_preserves_existing_lock(self):
+        self.assertEqual(UNANSWERED_ESCALATION_THRESHOLD, 3)
+
+        status1, count1, locked1, esc1, notes1 = apply_unanswered_call_escalation(
+            no_answer_count=0,
+            phone_locked=0,
+            clean_notes="Rang 4 times",
+        )
+        self.assertEqual((status1, count1, locked1, esc1, notes1), ("no_answer", 1, 0, False, "Rang 4 times"))
+
+        status2, count2, locked2, esc2, notes2 = apply_unanswered_call_escalation(
+            no_answer_count=1,
+            phone_locked=1,
+            clean_notes="",
+        )
+        self.assertEqual((status2, count2, locked2, esc2, notes2), ("no_answer", 2, 1, False, ""))
+
+    def test_at_and_above_threshold_escalates_locks_and_appends_exact_note(self):
+        status_blank, count_blank, locked_blank, esc_blank, notes_blank = apply_unanswered_call_escalation(
+            no_answer_count=2,
+            phone_locked=0,
+            clean_notes="",
+        )
+        self.assertEqual(
+            (status_blank, count_blank, locked_blank, esc_blank, notes_blank),
+            ("in_person", 3, 1, True, UNANSWERED_ESCALATION_NOTE),
+        )
+        self.assertEqual(
+            UNANSWERED_ESCALATION_NOTE,
+            "[Auto-escalated to In-Person Visit after 3 unanswered calls]",
+        )
+
+        status_existing, count_existing, locked_existing, esc_existing, notes_existing = apply_unanswered_call_escalation(
+            no_answer_count=3,
+            phone_locked=1,
+            clean_notes="Still no answer",
+        )
+        self.assertEqual(
+            (status_existing, count_existing, locked_existing, esc_existing, notes_existing),
+            ("in_person", 4, 1, True, f"Still no answer {UNANSWERED_ESCALATION_NOTE}"),
+        )
 
 
 if __name__ == "__main__":

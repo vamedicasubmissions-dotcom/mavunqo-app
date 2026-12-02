@@ -3445,13 +3445,13 @@ class MavunqoService:
             auto_escalated = False
 
             if status == "no_answer":
-                no_ans += 1
-                if no_ans >= 3:
-                    final_status = "in_person"
-                    phone_locked = 1
-                    auto_escalated = True
-                    esc_note = "[Auto-escalated to In-Person Visit after 3 unanswered calls]"
-                    clean_notes = f"{clean_notes} {esc_note}".strip() if clean_notes else esc_note
+                from .domains.outreach import apply_unanswered_call_escalation
+
+                final_status, no_ans, phone_locked, auto_escalated, clean_notes = apply_unanswered_call_escalation(
+                    no_answer_count=no_ans,
+                    phone_locked=phone_locked,
+                    clean_notes=clean_notes,
+                )
             elif status == "not_interested":
                 phone_locked = 1
             elif status == "new" and u["role"] == "admin":
