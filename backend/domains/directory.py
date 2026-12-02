@@ -7,6 +7,13 @@ method contracts.
 
 from typing import Optional
 
+LOCATION_ALIAS_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("montellano",), "loc_montellano"),
+    (("sosua",), "loc_sosua"),
+    (("cabarete",), "loc_cabarete"),
+    (("puerto", "plata"), "loc_puerto_plata"),
+)
+
 
 def normalize_search_filters(
     q: Optional[str] = "",
@@ -18,6 +25,15 @@ def normalize_search_filters(
     clean_category_id = (category_id or "").strip()
     clean_location_id = (location_id or "").strip()
     return clean_q, clean_category_id, clean_location_id
+
+
+def resolve_location_alias(location_id: str) -> str:
+    """Resolve known location search aliases to canonical location IDs."""
+    lowered = location_id.lower()
+    for tokens, mapped_id in LOCATION_ALIAS_RULES:
+        if any(token in lowered for token in tokens):
+            return mapped_id
+    return location_id
 
 
 def get_categories(connection_factory) -> list[dict]:

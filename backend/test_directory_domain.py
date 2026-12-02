@@ -7,6 +7,7 @@ from backend.domains.directory import (
     get_categories,
     get_locations,
     normalize_search_filters,
+    resolve_location_alias,
 )
 from backend.service import MavunqoService
 
@@ -81,6 +82,24 @@ class TestDirectoryMetadataReads(unittest.TestCase):
             normalize_search_filters("  MaSaJe Sosúa  ", "  Cat_Wellness ", " loc_Sosua\t"),
             ("masaje sosúa", "Cat_Wellness", "loc_Sosua"),
         )
+
+    def test_location_alias_resolution_mixed_case_overlaps_and_unmapped(self):
+        self.assertEqual(resolve_location_alias("Montellano"), "loc_montellano")
+        self.assertEqual(resolve_location_alias("  SOSUA Beach "), "loc_sosua")
+        self.assertEqual(resolve_location_alias("CaBaReTe"), "loc_cabarete")
+        self.assertEqual(resolve_location_alias("Puerto"), "loc_puerto_plata")
+        self.assertEqual(resolve_location_alias("La Plata"), "loc_puerto_plata")
+        self.assertEqual(resolve_location_alias("Puerto Plata"), "loc_puerto_plata")
+
+        # Precedence on overlapping substrings: montellano > sosua > cabarete > puerto/plata
+        self.assertEqual(resolve_location_alias("Montellano Sosua"), "loc_montellano")
+        self.assertEqual(resolve_location_alias("Sosua Cabarete"), "loc_sosua")
+        self.assertEqual(resolve_location_alias("Cabarete Puerto Plata"), "loc_cabarete")
+
+        # Unmapped IDs and fallback strings remain unchanged
+        self.assertEqual(resolve_location_alias("loc_custom_123"), "loc_custom_123")
+        self.assertEqual(resolve_location_alias("Santiago"), "Santiago")
+        self.assertEqual(resolve_location_alias(""), "")
 
 
 if __name__ == "__main__":

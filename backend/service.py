@@ -48,7 +48,7 @@ class MavunqoService:
     # Public Directory & Search
     # -------------------------------------------------------------
     def search_businesses(self, q: str = "", category_id: str = "", location_id: str = "", lang: str = "en"):
-        from .domains.directory import normalize_search_filters
+        from .domains.directory import normalize_search_filters, resolve_location_alias
 
         q, category_id, location_id = normalize_search_filters(q, category_id, location_id)
 
@@ -73,16 +73,7 @@ class MavunqoService:
             params.extend([category_id, category_id])
 
         if location_id:
-            # Map search aliases like 'Montellano' -> loc_montellano
-            loc_match = location_id
-            if "montellano" in location_id.lower():
-                loc_match = "loc_montellano"
-            elif "sosua" in location_id.lower():
-                loc_match = "loc_sosua"
-            elif "cabarete" in location_id.lower():
-                loc_match = "loc_cabarete"
-            elif "puerto" in location_id.lower() or "plata" in location_id.lower():
-                loc_match = "loc_puerto_plata"
+            loc_match = resolve_location_alias(location_id)
 
             sql += """ AND (
                 b.primary_location_id = ? OR 
