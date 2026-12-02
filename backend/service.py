@@ -1972,9 +1972,9 @@ class MavunqoService:
         return {"success": True, "interest_id": interest_id, "message": "Interest registered successfully."}
 
     def get_business_interest_count(self, business_id: str):
-        with self.get_connection() as conn:
-            count = conn.execute("SELECT COUNT(*) FROM merchant_interest WHERE business_id = ?", (business_id,)).fetchone()[0]
-            return count
+        from .domains.merchant_requests import get_business_interest_count as domain_get_business_interest_count
+
+        return domain_get_business_interest_count(self.get_connection, business_id)
 
     def update_merchant_request_settings(self, user_id: str, business_id: str, requests_enabled: bool, whatsapp_consent: bool = None, whatsapp_phone: str = None, action_label_en: str = None, action_label_es: str = None):
         if not self.verify_business_ownership(user_id, business_id):

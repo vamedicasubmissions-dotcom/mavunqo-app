@@ -33,3 +33,16 @@ def calculate_request_deadline(
         if req_utc < deadline and req_utc > current_utc:
             deadline = req_utc
     return deadline
+
+
+def get_business_interest_count(connection_factory, business_id: str) -> int:
+    """Return the integer count of customer interest signals for a business."""
+    conn = connection_factory()
+    try:
+        count = conn.execute(
+            "SELECT COUNT(*) FROM merchant_interest WHERE business_id = ?",
+            (business_id,),
+        ).fetchone()[0]
+        return int(count)
+    finally:
+        conn.close()
