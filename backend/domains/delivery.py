@@ -26,3 +26,25 @@ def evaluate_delivery_availability(
     if active_deliveries >= total_capacity:
         return False, "Motorcycle delivery is at maximum safe capacity. Pickup available immediately."
     return True, "Delivery available"
+
+
+def get_dispatcher_queue(connection_factory) -> dict:
+    """Return active delivery orders and drivers ordered for central dispatch."""
+    conn = connection_factory()
+    try:
+        orders = conn.execute(
+            """
+            SELECT o.*, b.trading_name as business_name, b.pickup_pin_lat, b.pickup_pin_lng, b.pickup_pin_note,
+                   b.address as business_address, d.driver_id, d.status as dispatch_status, drv.full_name as driver_name
+            FROM orders o
+            JOIN businesses b ON o.business_id = b.id
+            LEFT JOIN delivery_dispatches d ON o.id = d.order_id
+            LEFT JOIN drivers drv ON d.driver_id = drv.id
+            WHERE o.fulfillment_type = 'delivery' AND o.status IN ('accepted', 'in_kitchen', 'ready')
+            ORDER BY o.created_at ASC
+            """
+        ).fetchall()
+        drivers = conn.execute("SELECT * FROM drivers ORDER BY full_name ASC").fetchall()
+        return {"orders": [dict(o) for o in orders], "drivers": [dict(d) for d in drivers]}
+    finally:
+        conn.close()
