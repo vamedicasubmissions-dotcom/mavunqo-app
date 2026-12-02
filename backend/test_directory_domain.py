@@ -8,6 +8,7 @@ from backend.domains.directory import (
     fetch_search_results,
     fetch_storefront_business_row,
     fetch_storefront_children,
+    get_business_by_slug as domain_get_business_by_slug,
     get_categories,
     get_locations,
     normalize_search_filters,
@@ -395,6 +396,74 @@ class TestDirectoryMetadataReads(unittest.TestCase):
         self.assertEqual(internal_pend["rnc_tax_id"], "987654321")
         self.assertEqual(internal_pend["rejection_reason"], "Needs docs")
         self.assertIsNone(self.service.get_business_by_slug("missing-slug"))
+
+    def test_storefront_orchestration_facade_parity(self):
+        with self.service.get_connection() as c:
+            c.execute(
+                """INSERT INTO users (id, email, password_hash, full_name, role)
+                   VALUES ('usr_orch', 'orch@example.com', 'hash', 'Orch Owner', 'owner'),
+                          ('usr_orch_adm', 'orch_adm@example.com', 'hash', 'Orch Admin', 'admin')"""
+            )
+            c.execute(
+                """INSERT INTO categories (id, slug, name_en, name_es, icon, sort_order)
+                   VALUES ('cat_orch', 'dining', 'Dining', 'Restaurantes', 'utensils', 1)"""
+            )
+            c.execute(
+                """INSERT INTO locations (id, name, region, status, is_launch_market, sort_order)
+                   VALUES ('loc_orch', 'Sosua', 'Puerto Plata Province', 'active', 1, 1)"""
+            )
+            c.execute(
+                """INSERT INTO businesses (
+                       id, owner_id, trading_name, legal_name, slug, category_id,
+                       primary_location_id, description_en, description_es, hours_json,
+                       status, rnc_tax_id, rejection_reason, approved_by
+                   )
+                   VALUES (
+                       'biz_orch_app', 'usr_orch', 'Orch Bistro', 'Orch Bistro SRL', 'orch-bistro',
+                       'cat_orch', 'loc_orch', 'Desc EN', 'Desc ES', '{"daily":"8-10"}',
+                       'approved', '111222333', NULL, 'usr_orch_adm'
+                   ),
+                   (
+                       'biz_orch_pend', 'usr_orch', 'Orch Pending', 'Orch Pending SRL', 'orch-pending',
+                       'cat_orch', 'loc_orch', 'Desc EN', 'Desc ES', '["9-5"]',
+                       'pending', '444555666', 'Awaiting review', NULL
+                   )"""
+            )
+            c.execute(
+                """INSERT INTO services (id, business_id, name_en, name_es, price, currency, display_price, sort_order)
+                   VALUES ('svc_orch_1', 'biz_orch_app', 'Breakfast', 'Desayuno', 350, 'DOP', 'RD$350', 1)"""
+            )
+            c.execute(
+                """INSERT INTO business_service_areas (business_id, location_id)
+                   VALUES ('biz_orch_app', 'loc_orch')"""
+            )
+            c.commit()
+
+        facade_app = self.service.get_business_by_slug("orch-bistro")
+        direct_app = domain_get_business_by_slug(self.service.get_connection, "orch-bistro")
+        self.assertEqual(facade_app, direct_app)
+        self.assertEqual(facade_app["hours"], {"daily": "8-10"})
+        self.assertEqual([s["id"] for s in facade_app["services"]], ["svc_orch_1"])
+        self.assertEqual(facade_app["service_areas"], [{"id": "loc_orch", "name": "Sosua"}])
+        for private_key in ("legal_name", "rnc_tax_id", "rejection_reason", "approved_by"):
+            self.assertNotIn(private_key, facade_app)
+
+        self.assertIsNone(self.service.get_business_by_slug("orch-pending"))
+        self.assertIsNone(domain_get_business_by_slug(self.service.get_connection, "orch-pending"))
+
+        facade_pend = self.service.get_business_by_slug("orch-pending", require_approved=False)
+        direct_pend = domain_get_business_by_slug(
+            self.service.get_connection,
+            "orch-pending",
+            require_approved=False,
+        )
+        self.assertEqual(facade_pend, direct_pend)
+        self.assertEqual(facade_pend["hours"], ["9-5"])
+        self.assertEqual(facade_pend["legal_name"], "Orch Pending SRL")
+        self.assertEqual(facade_pend["rejection_reason"], "Awaiting review")
+
+        self.assertIsNone(self.service.get_business_by_slug("orch-missing"))
+        self.assertIsNone(domain_get_business_by_slug(self.service.get_connection, "orch-missing"))
 
 
 if __name__ == "__main__":

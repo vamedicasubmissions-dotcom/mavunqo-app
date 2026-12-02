@@ -62,30 +62,13 @@ class MavunqoService:
         return results
 
     def get_business_by_slug(self, slug: str, require_approved: bool = True):
-        with self.get_connection() as conn:
-            from .domains.directory import (
-                fetch_storefront_business_row,
-                fetch_storefront_children,
-            )
+        from .domains.directory import get_business_by_slug as domain_get_business_by_slug
 
-            biz = fetch_storefront_business_row(conn, slug, require_approved=require_approved)
-            if not biz:
-                return None
-
-            biz["services"], biz["service_areas"] = fetch_storefront_children(conn, biz["id"])
-
-            # Parse hours if present
-            from .domains.business_hours import parse_storefront_hours
-            biz["hours"] = parse_storefront_hours(biz.get("hours_json"))
-
-            # Don't leak private/audit fields publicly if unauthenticated
-            if require_approved:
-                biz.pop("legal_name", None)
-                biz.pop("rnc_tax_id", None)
-                biz.pop("rejection_reason", None)
-                biz.pop("approved_by", None)
-
-            return biz
+        return domain_get_business_by_slug(
+            self.get_connection,
+            slug,
+            require_approved=require_approved,
+        )
 
     # -------------------------------------------------------------
     # Business Registration (Onboarding)

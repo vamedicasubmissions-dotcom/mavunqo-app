@@ -8,6 +8,8 @@ method contracts.
 from typing import Any, Optional, Sequence
 import uuid
 
+from .business_hours import parse_storefront_hours
+
 LOCATION_ALIAS_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     (("montellano",), "loc_montellano"),
     (("sosua",), "loc_sosua"),
@@ -220,3 +222,30 @@ def fetch_storefront_business_row(
     if not row:
         return None
     return dict(row)
+
+
+PRIVATE_STOREFRONT_FIELDS = ("legal_name", "rnc_tax_id", "rejection_reason", "approved_by")
+
+
+def get_business_by_slug(
+    connection_factory,
+    slug: str,
+    require_approved: bool = True,
+) -> Optional[dict]:
+    """Fetch and assemble a storefront business by slug using a single connection."""
+    conn = connection_factory()
+    try:
+        biz = fetch_storefront_business_row(conn, slug, require_approved=require_approved)
+        if not biz:
+            return None
+
+        biz["services"], biz["service_areas"] = fetch_storefront_children(conn, biz["id"])
+        biz["hours"] = parse_storefront_hours(biz.get("hours_json"))
+
+        if require_approved:
+            for field in PRIVATE_STOREFRONT_FIELDS:
+                biz.pop(field, None)
+
+        return biz
+    finally:
+        conn.close()
