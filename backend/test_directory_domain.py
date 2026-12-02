@@ -4,6 +4,7 @@ import unittest
 
 from backend.db import init_db
 from backend.domains.directory import (
+    build_search_query,
     fetch_search_results,
     get_categories,
     get_locations,
@@ -161,6 +162,63 @@ class TestDirectoryMetadataReads(unittest.TestCase):
         )
         self.assertEqual(empty, [])
         self.assertEqual(self.service.search_businesses(q="nomatchxyz"), [])
+
+    def test_search_query_construction_filters_bindings_order_and_visibility(self):
+        sql_all, params_all = build_search_query()
+        self.assertIn("WHERE b.status = 'approved'", sql_all)
+        self.assertTrue(sql_all.endswith("ORDER BY b.trading_name ASC"))
+        self.assertEqual(params_all, [])
+
+        sql_cat, params_cat = build_search_query(category_id="food")
+        self.assertIn("AND (b.category_id = ? OR c.slug = ?)", sql_cat)
+        self.assertEqual(params_cat, ["food", "food"])
+
+        sql_loc, params_loc = build_search_query(location_id="Sosua")
+        self.assertIn("b.primary_location_id = ?", sql_loc)
+        self.assertEqual(params_loc, ["loc_sosua", "%Sosua%", "%sosua%"])
+
+        sql_q, params_q = build_search_query(q="bistro")
+        self.assertEqual(params_q, ["%bistro%"] * 12)
+
+        sql_combo, params_combo = build_search_query(q="bistro", category_id="food", location_id="Sosua")
+        self.assertEqual(
+            params_combo,
+            ["food", "food", "loc_sosua", "%Sosua%", "%sosua%"] + ["%bistro%"] * 12,
+        )
+        self.assertIn("ORDER BY b.trading_name ASC", sql_combo)
+
+        with self.service.get_connection() as c:
+            c.execute(
+                """INSERT INTO users (id, email, password_hash, full_name, role)
+                   VALUES ('usr_owner2', 'owner2@example.com', 'hash', 'Owner Two', 'owner')"""
+            )
+            c.execute(
+                """INSERT INTO categories (id, slug, name_en, name_es, icon, sort_order)
+                   VALUES ('cat_food', 'food', 'Food', 'Comida', 'utensils', 1),
+                          ('cat_spa', 'spa', 'Spa', 'Spa', 'sparkles', 2)"""
+            )
+            c.execute(
+                """INSERT INTO locations (id, name, region, status, is_launch_market, sort_order)
+                   VALUES ('loc_sosua', 'Sosua', 'Puerto Plata Province', 'active', 1, 1),
+                          ('loc_cabarete', 'Cabarete', 'Puerto Plata Province', 'active', 1, 2)"""
+            )
+            c.execute(
+                """INSERT INTO businesses (id, owner_id, trading_name, slug, category_id, primary_location_id, description_en, description_es, status)
+                   VALUES ('biz_z', 'usr_owner2', 'Zeta Bistro', 'zeta-bistro', 'cat_food', 'loc_sosua', 'Ocean bistro', 'Bistro mar', 'approved'),
+                          ('biz_a', 'usr_owner2', 'Alpha Bistro', 'alpha-bistro', 'cat_food', 'loc_sosua', 'Garden bistro', 'Bistro jardin', 'approved'),
+                          ('biz_pending', 'usr_owner2', 'Beta Bistro', 'beta-bistro', 'cat_food', 'loc_sosua', 'Hidden bistro', 'Oculto', 'pending'),
+                          ('biz_other', 'usr_owner2', 'Cabarete Spa', 'cabarete-spa', 'cat_spa', 'loc_cabarete', 'Relax spa', 'Spa relax', 'approved')"""
+            )
+            c.commit()
+
+        self.assertEqual(
+            [r["id"] for r in self.service.search_businesses(q="bistro", category_id="food", location_id="Sosua")],
+            ["biz_a", "biz_z"],
+        )
+        self.assertEqual(
+            [r["id"] for r in self.service.search_businesses(category_id="spa")],
+            ["biz_other"],
+        )
 
 
 if __name__ == "__main__":

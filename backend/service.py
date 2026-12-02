@@ -49,63 +49,13 @@ class MavunqoService:
     # -------------------------------------------------------------
     def search_businesses(self, q: str = "", category_id: str = "", location_id: str = "", lang: str = "en"):
         from .domains.directory import (
+            build_search_query,
             fetch_search_results,
             normalize_search_filters,
-            resolve_location_alias,
         )
 
         q, category_id, location_id = normalize_search_filters(q, category_id, location_id)
-
-        sql = """
-            SELECT DISTINCT b.id, b.trading_name, b.slug, b.category_id, b.primary_location_id,
-                   b.description_en, b.description_es, b.has_physical_location, b.address,
-                   b.serves_entire_area, b.website_url, b.whatsapp, b.phone, b.public_email,
-                   b.logo_url, b.cover_image_url, b.power_backup_type,
-                   c.name_en AS category_name_en, c.name_es AS category_name_es, c.slug AS category_slug,
-                   l.name AS location_name, l.status AS location_status
-            FROM businesses b
-            JOIN categories c ON b.category_id = c.id
-            JOIN locations l ON b.primary_location_id = l.id
-            LEFT JOIN business_service_areas bsa ON b.id = bsa.business_id
-            LEFT JOIN services s ON b.id = s.business_id
-            WHERE b.status = 'approved'
-        """
-        params = []
-
-        if category_id:
-            sql += " AND (b.category_id = ? OR c.slug = ?)"
-            params.extend([category_id, category_id])
-
-        if location_id:
-            loc_match = resolve_location_alias(location_id)
-
-            sql += """ AND (
-                b.primary_location_id = ? OR 
-                l.name LIKE ? OR 
-                LOWER(l.search_aliases) LIKE ?
-            )"""
-            params.extend([loc_match, f"%{location_id}%", f"%{location_id.lower()}%"])
-
-        if q:
-            sql += """ AND (
-                LOWER(b.trading_name) LIKE ? OR
-                LOWER(b.description_en) LIKE ? OR
-                LOWER(b.description_es) LIKE ? OR
-                LOWER(s.name_en) LIKE ? OR
-                LOWER(s.name_es) LIKE ? OR
-                LOWER(s.description_en) LIKE ? OR
-                LOWER(s.description_es) LIKE ? OR
-                LOWER(c.name_en) LIKE ? OR
-                LOWER(c.name_es) LIKE ? OR
-                LOWER(c.search_aliases) LIKE ? OR
-                LOWER(l.name) LIKE ? OR
-                LOWER(l.search_aliases) LIKE ?
-            )"""
-            pattern = f"%{q}%"
-            params.extend([pattern] * 12)
-
-        sql += " ORDER BY b.trading_name ASC"
-
+        sql, params = build_search_query(q, category_id, location_id)
         results = fetch_search_results(self.get_connection, sql, params)
 
         with self.get_connection() as conn:
