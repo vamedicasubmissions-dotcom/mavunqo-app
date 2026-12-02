@@ -253,17 +253,9 @@ class MavunqoService:
     # Business Owner Dashboard & Tenant Isolation
     # -------------------------------------------------------------
     def get_owner_businesses(self, user_id: str):
-        with self.get_connection() as conn:
-            rows = conn.execute(
-                """SELECT b.*, c.name_en AS category_name, l.name AS location_name
-                   FROM businesses b
-                   JOIN categories c ON b.category_id = c.id
-                   JOIN locations l ON b.primary_location_id = l.id
-                   WHERE b.owner_id = ?
-                   ORDER BY b.created_at DESC""",
-                (user_id,)
-            ).fetchall()
-            return [dict(r) for r in rows]
+        from .domains.merchants import get_owner_businesses as domain_get_owner_businesses
+
+        return domain_get_owner_businesses(self.get_connection, user_id)
 
     def verify_business_ownership(self, user_id: str, business_id: str, allow_admin: bool = True):
         with self.get_connection() as conn:
