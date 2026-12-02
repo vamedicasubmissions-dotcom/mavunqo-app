@@ -1238,31 +1238,9 @@ class MavunqoService:
 
     @staticmethod
     def _format_hours_dict(hours_json_raw: str, lang: str = "en") -> str:
-        try:
-            hours_obj = json.loads(hours_json_raw or "{}")
-        except Exception:
-            hours_obj = {}
-        if not isinstance(hours_obj, dict) or not hours_obj:
-            return ""
-        key_map = {
-            "monday_saturday": {"en": "Monday – Saturday", "es": "Lunes – Sábado", "fr": "Lundi – Samedi"},
-            "monday_friday": {"en": "Monday – Friday", "es": "Lunes – Viernes", "fr": "Lundi – Vendredi"},
-            "sunday": {"en": "Sunday", "es": "Domingo", "fr": "Dimanche"},
-            "saturday": {"en": "Saturday", "es": "Sábado", "fr": "Samedi"},
-            "daily": {"en": "Daily", "es": "Todos los días", "fr": "Tous les jours"},
-        }
-        parts = []
-        for k, v in hours_obj.items():
-            kl = str(k).lower()
-            if kl in key_map:
-                label = key_map[kl].get(lang, key_map[kl]["en"])
-            else:
-                label = " – ".join(w.capitalize() for w in kl.split("_") if w)
-            val = str(v)
-            if val.strip().lower() == "closed":
-                val = "Cerrado" if lang == "es" else ("Fermé" if lang == "fr" else "Closed")
-            parts.append(f"{label}: {val}")
-        return "; ".join(parts)
+        from .domains.business_hours import format_business_hours
+
+        return format_business_hours(hours_json_raw, lang)
 
     def ask_ai_concierge(self, query: str, lang: str = "en", role: str = "customer", slug: str = ""):
         raw_query = (query or "").strip()
