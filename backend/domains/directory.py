@@ -6,6 +6,7 @@ method contracts.
 """
 
 from typing import Any, Optional, Sequence
+import uuid
 
 LOCATION_ALIAS_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     (("montellano",), "loc_montellano"),
@@ -137,5 +138,45 @@ def fetch_search_results(connection_factory, sql: str, params: Sequence[Any]) ->
             item["service_areas"] = [sar["name"] for sar in sa_rows]
             results.append(item)
         return results
+    finally:
+        conn.close()
+
+
+def record_search_event(
+    connection_factory,
+    q: str,
+    category_id: str,
+    location_id: str,
+    results_count: int,
+) -> str:
+    """Resolve optional metadata IDs and persist an aggregate search_events row."""
+    conn = connection_factory()
+    try:
+        valid_loc = None
+        if location_id:
+            loc_check = conn.execute(
+                "SELECT id FROM locations WHERE id = ? OR name LIKE ? OR search_aliases LIKE ?",
+                (location_id, f"%{location_id}%", f"%{location_id}%"),
+            ).fetchone()
+            if loc_check:
+                valid_loc = loc_check["id"]
+
+        valid_cat = None
+        if category_id:
+            cat_check = conn.execute(
+                "SELECT id FROM categories WHERE id = ? OR slug = ?",
+                (category_id, category_id),
+            ).fetchone()
+            if cat_check:
+                valid_cat = cat_check["id"]
+
+        event_id = str(uuid.uuid4())
+        conn.execute(
+            """INSERT INTO search_events (id, query_text, category_id, location_id, results_count)
+               VALUES (?, ?, ?, ?, ?)""",
+            (event_id, q if q else None, valid_cat, valid_loc, results_count),
+        )
+        conn.commit()
+        return event_id
     finally:
         conn.close()

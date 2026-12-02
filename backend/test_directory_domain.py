@@ -9,6 +9,7 @@ from backend.domains.directory import (
     get_categories,
     get_locations,
     normalize_search_filters,
+    record_search_event,
     resolve_location_alias,
 )
 from backend.service import MavunqoService
@@ -219,6 +220,59 @@ class TestDirectoryMetadataReads(unittest.TestCase):
             [r["id"] for r in self.service.search_businesses(category_id="spa")],
             ["biz_other"],
         )
+
+    def test_search_event_persistence_known_unknown_blank_and_counts(self):
+        with self.service.get_connection() as c:
+            c.execute(
+                """INSERT INTO users (id, email, password_hash, full_name, role)
+                   VALUES ('usr_owner3', 'owner3@example.com', 'hash', 'Owner Three', 'owner')"""
+            )
+            c.execute(
+                """INSERT INTO categories (id, slug, name_en, name_es, icon, sort_order)
+                   VALUES ('cat_food', 'food', 'Food', 'Comida', 'utensils', 1)"""
+            )
+            c.execute(
+                """INSERT INTO locations (id, name, region, status, is_launch_market, sort_order)
+                   VALUES ('loc_sosua', 'Sosua', 'Puerto Plata Province', 'active', 1, 1)"""
+            )
+            c.execute(
+                """INSERT INTO businesses (id, owner_id, trading_name, slug, category_id, primary_location_id, description_en, description_es, status)
+                   VALUES ('biz_bistro', 'usr_owner3', 'Ocean Bistro', 'ocean-bistro', 'cat_food', 'loc_sosua', 'Fresh food', 'Comida fresca', 'approved')"""
+            )
+            c.commit()
+
+        # Known metadata by slug/name with non-blank query and nonzero count
+        results = self.service.search_businesses(q="  Ocean ", category_id="food", location_id="Sosua")
+        self.assertEqual([r["id"] for r in results], ["biz_bistro"])
+
+        # Unknown metadata, blank query, zero results via direct helper
+        unknown_event_id = record_search_event(
+            self.service.get_connection,
+            "",
+            "cat_missing",
+            "loc_missing",
+            0,
+        )
+
+        with self.service.get_connection() as c:
+            rows = c.execute(
+                "SELECT id, query_text, category_id, location_id, results_count FROM search_events ORDER BY rowid ASC"
+            ).fetchall()
+
+        self.assertEqual(len(rows), 2)
+        first = dict(rows[0])
+        self.assertTrue(first["id"])
+        self.assertEqual(first["query_text"], "ocean")
+        self.assertEqual(first["category_id"], "cat_food")
+        self.assertEqual(first["location_id"], "loc_sosua")
+        self.assertEqual(first["results_count"], 1)
+
+        second = dict(rows[1])
+        self.assertEqual(second["id"], unknown_event_id)
+        self.assertIsNone(second["query_text"])
+        self.assertIsNone(second["category_id"])
+        self.assertIsNone(second["location_id"])
+        self.assertEqual(second["results_count"], 0)
 
 
 if __name__ == "__main__":

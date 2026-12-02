@@ -52,33 +52,13 @@ class MavunqoService:
             build_search_query,
             fetch_search_results,
             normalize_search_filters,
+            record_search_event,
         )
 
         q, category_id, location_id = normalize_search_filters(q, category_id, location_id)
         sql, params = build_search_query(q, category_id, location_id)
         results = fetch_search_results(self.get_connection, sql, params)
-
-        with self.get_connection() as conn:
-            # Record search event in privacy-conscious aggregate log
-            valid_loc = None
-            if location_id:
-                loc_check = conn.execute("SELECT id FROM locations WHERE id = ? OR name LIKE ? OR search_aliases LIKE ?", (location_id, f"%{location_id}%", f"%{location_id}%")).fetchone()
-                if loc_check:
-                    valid_loc = loc_check["id"]
-
-            valid_cat = None
-            if category_id:
-                cat_check = conn.execute("SELECT id FROM categories WHERE id = ? OR slug = ?", (category_id, category_id)).fetchone()
-                if cat_check:
-                    valid_cat = cat_check["id"]
-
-            conn.execute(
-                """INSERT INTO search_events (id, query_text, category_id, location_id, results_count)
-                   VALUES (?, ?, ?, ?, ?)""",
-                (str(uuid.uuid4()), q if q else None, valid_cat, valid_loc, len(results))
-            )
-            conn.commit()
-
+        record_search_event(self.get_connection, q, category_id, location_id, len(results))
         return results
 
     def get_business_by_slug(self, slug: str, require_approved: bool = True):
