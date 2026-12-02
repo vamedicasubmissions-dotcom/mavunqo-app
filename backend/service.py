@@ -78,21 +78,8 @@ class MavunqoService:
                 return None
             biz = dict(row)
 
-            # Services
-            s_rows = conn.execute(
-                "SELECT * FROM services WHERE business_id = ? ORDER BY sort_order ASC",
-                (biz["id"],)
-            ).fetchall()
-            biz["services"] = [dict(sr) for sr in s_rows]
-
-            # Service areas
-            sa_rows = conn.execute(
-                """SELECT l.id, l.name FROM business_service_areas bsa
-                   JOIN locations l ON bsa.location_id = l.id
-                   WHERE bsa.business_id = ?""",
-                (biz["id"],)
-            ).fetchall()
-            biz["service_areas"] = [dict(sar) for sar in sa_rows]
+            from .domains.directory import fetch_storefront_children
+            biz["services"], biz["service_areas"] = fetch_storefront_children(conn, biz["id"])
 
             # Parse hours if present
             from .domains.business_hours import parse_storefront_hours

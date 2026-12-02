@@ -6,6 +6,7 @@ from backend.db import init_db
 from backend.domains.directory import (
     build_search_query,
     fetch_search_results,
+    fetch_storefront_children,
     get_categories,
     get_locations,
     normalize_search_filters,
@@ -273,6 +274,62 @@ class TestDirectoryMetadataReads(unittest.TestCase):
         self.assertIsNone(second["category_id"])
         self.assertIsNone(second["location_id"])
         self.assertEqual(second["results_count"], 0)
+
+    def test_storefront_children_isolation_shape_order_and_empty(self):
+        with self.service.get_connection() as c:
+            c.execute(
+                """INSERT INTO users (id, email, password_hash, full_name, role)
+                   VALUES ('usr_sf', 'sf@example.com', 'hash', 'Storefront Owner', 'owner')"""
+            )
+            c.execute(
+                """INSERT INTO categories (id, slug, name_en, name_es, icon, sort_order)
+                   VALUES ('cat_sf', 'food', 'Food', 'Comida', 'utensils', 1)"""
+            )
+            c.execute(
+                """INSERT INTO locations (id, name, region, status, is_launch_market, sort_order)
+                   VALUES ('loc_sosua', 'Sosua', 'Puerto Plata Province', 'active', 1, 1),
+                          ('loc_cabarete', 'Cabarete', 'Puerto Plata Province', 'active', 1, 2)"""
+            )
+            c.execute(
+                """INSERT INTO businesses (id, owner_id, trading_name, slug, category_id, primary_location_id, description_en, description_es, status)
+                   VALUES ('biz_sf_1', 'usr_sf', 'First Biz', 'first-biz', 'cat_sf', 'loc_sosua', 'Desc 1', 'Desc 1', 'approved'),
+                          ('biz_sf_2', 'usr_sf', 'Empty Biz', 'empty-biz', 'cat_sf', 'loc_sosua', 'Desc 2', 'Desc 2', 'approved')"""
+            )
+            c.execute(
+                """INSERT INTO services (id, business_id, name_en, name_es, price, currency, display_price, sort_order)
+                   VALUES ('svc_sf_b', 'biz_sf_1', 'Second Svc', 'Segundo', 200, 'DOP', 'RD$200', 20),
+                          ('svc_sf_a', 'biz_sf_1', 'First Svc', 'Primero', 100, 'DOP', 'RD$100', 10),
+                          ('svc_other', 'biz_sf_2', 'Other Svc', 'Otro', 300, 'DOP', 'RD$300', 1)"""
+            )
+            c.execute(
+                """INSERT INTO business_service_areas (business_id, location_id)
+                   VALUES ('biz_sf_1', 'loc_sosua'),
+                          ('biz_sf_1', 'loc_cabarete')"""
+            )
+            c.commit()
+
+        # Verify via storefront facade
+        biz1 = self.service.get_business_by_slug("first-biz")
+        self.assertEqual([s["id"] for s in biz1["services"]], ["svc_sf_a", "svc_sf_b"])
+        self.assertIn("description_en", biz1["services"][0])
+        self.assertEqual(biz1["services"][0]["sort_order"], 10)
+        self.assertEqual(
+            {tuple(sorted(a.items())) for a in biz1["service_areas"]},
+            {
+                tuple(sorted({"id": "loc_sosua", "name": "Sosua"}.items())),
+                tuple(sorted({"id": "loc_cabarete", "name": "Cabarete"}.items())),
+            },
+        )
+
+        # Verify direct helper using caller's connection, plus empty lists for unknown business
+        with self.service.get_connection() as c:
+            svcs, areas = fetch_storefront_children(c, "biz_sf_1")
+            self.assertEqual(svcs, biz1["services"])
+            self.assertEqual(areas, biz1["service_areas"])
+
+            empty_svcs, empty_areas = fetch_storefront_children(c, "biz_does_not_exist")
+            self.assertEqual(empty_svcs, [])
+            self.assertEqual(empty_areas, [])
 
 
 if __name__ == "__main__":

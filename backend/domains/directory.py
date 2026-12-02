@@ -180,3 +180,21 @@ def record_search_event(
         return event_id
     finally:
         conn.close()
+
+
+def fetch_storefront_children(conn, business_id: str) -> tuple[list[dict], list[dict]]:
+    """Fetch ordered services and service areas for a storefront using the caller's connection."""
+    s_rows = conn.execute(
+        "SELECT * FROM services WHERE business_id = ? ORDER BY sort_order ASC",
+        (business_id,),
+    ).fetchall()
+    services = [dict(sr) for sr in s_rows]
+
+    sa_rows = conn.execute(
+        """SELECT l.id, l.name FROM business_service_areas bsa
+           JOIN locations l ON bsa.location_id = l.id
+           WHERE bsa.business_id = ?""",
+        (business_id,),
+    ).fetchall()
+    service_areas = [dict(sar) for sar in sa_rows]
+    return services, service_areas
