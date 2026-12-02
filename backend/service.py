@@ -1796,22 +1796,16 @@ class MavunqoService:
 
             total_capacity = sum(d["max_concurrent_orders"] for d in drivers) if drivers else 0
 
-            # Delivery allowed condition
-            if override_active:
-                delivery_available = True
-                status_reason = "Manager capacity override active"
-            elif is_paused_manual:
-                delivery_available = False
-                status_reason = settings["pause_reason"] or "Delivery temporarily paused by operations."
-            elif online_driver_count == 0:
-                delivery_available = False
-                status_reason = "No motorcycle drivers currently available in this area."
-            elif active_deliveries >= total_capacity:
-                delivery_available = False
-                status_reason = "Motorcycle delivery is at maximum safe capacity. Pickup available immediately."
-            else:
-                delivery_available = True
-                status_reason = "Delivery available"
+            from .domains.delivery import evaluate_delivery_availability
+
+            delivery_available, status_reason = evaluate_delivery_availability(
+                override_active=override_active,
+                is_paused_manual=is_paused_manual,
+                pause_reason=settings["pause_reason"] if settings else None,
+                online_driver_count=online_driver_count,
+                active_deliveries=active_deliveries,
+                total_capacity=total_capacity,
+            )
 
             base_del_fee = self._get_setting_float(conn, "delivery_fee_dop", 100.0)
             rain_fee = self._get_setting_float(conn, "rain_hazard_fee_dop", 50.0)
