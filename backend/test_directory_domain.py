@@ -3,7 +3,11 @@ import tempfile
 import unittest
 
 from backend.db import init_db
-from backend.domains.directory import get_categories, get_locations
+from backend.domains.directory import (
+    get_categories,
+    get_locations,
+    normalize_search_filters,
+)
 from backend.service import MavunqoService
 
 
@@ -68,6 +72,15 @@ class TestDirectoryMetadataReads(unittest.TestCase):
         self.assertEqual(rows[0]["status"], "active")
         self.assertEqual(rows[0]["is_launch_market"], 1)
         self.assertEqual(rows[0]["sort_order"], 1)
+
+    def test_search_input_normalization_blank_none_and_mixed_case(self):
+        self.assertEqual(normalize_search_filters(), ("", "", ""))
+        self.assertEqual(normalize_search_filters(None, None, None), ("", "", ""))
+        self.assertEqual(normalize_search_filters("   ", "\t\n", "  "), ("", "", ""))
+        self.assertEqual(
+            normalize_search_filters("  MaSaJe Sosúa  ", "  Cat_Wellness ", " loc_Sosua\t"),
+            ("masaje sosúa", "Cat_Wellness", "loc_Sosua"),
+        )
 
 
 if __name__ == "__main__":

@@ -48,9 +48,9 @@ class MavunqoService:
     # Public Directory & Search
     # -------------------------------------------------------------
     def search_businesses(self, q: str = "", category_id: str = "", location_id: str = "", lang: str = "en"):
-        q = (q or "").strip().lower()
-        category_id = (category_id or "").strip()
-        location_id = (location_id or "").strip()
+        from .domains.directory import normalize_search_filters
+
+        q, category_id, location_id = normalize_search_filters(q, category_id, location_id)
 
         sql = """
             SELECT DISTINCT b.id, b.trading_name, b.slug, b.category_id, b.primary_location_id,
