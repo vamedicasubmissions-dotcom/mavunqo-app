@@ -3,7 +3,10 @@ import tempfile
 import unittest
 
 from backend.db import init_db
-from backend.domains.merchants import get_owner_businesses as domain_get_owner_businesses
+from backend.domains.merchants import (
+    get_admin_applications as domain_get_admin_applications,
+    get_owner_businesses as domain_get_owner_businesses,
+)
 from backend.service import MavunqoService
 
 
@@ -65,6 +68,55 @@ class TestMerchantDomain(unittest.TestCase):
         self.assertEqual(self.service.get_owner_businesses("usr_empty"), [])
         self.assertEqual(self.service.get_owner_businesses("usr_unknown"), [])
         self.assertEqual(domain_get_owner_businesses(self.service.get_connection, "usr_unknown"), [])
+
+    def test_admin_applications_filter_fallback_ordering_fields_and_empty(self):
+        self.assertEqual(self.service.get_admin_applications(), [])
+        self.assertEqual(domain_get_admin_applications(self.service.get_connection), [])
+
+        with self.service.get_connection() as c:
+            c.execute(
+                """INSERT INTO users (id, email, password_hash, full_name, role)
+                   VALUES ('usr_adm_1', 'adm1@example.com', 'hash', 'Alice Owner', 'owner'),
+                          ('usr_adm_2', 'adm2@example.com', 'hash', 'Bob Owner', 'owner')"""
+            )
+            c.execute(
+                """INSERT INTO categories (id, slug, name_en, name_es, icon, sort_order)
+                   VALUES ('cat_adm', 'food', 'Dining & Food', 'Comida', 'utensils', 1)"""
+            )
+            c.execute(
+                """INSERT INTO locations (id, name, region, status, is_launch_market, sort_order)
+                   VALUES ('loc_adm', 'Sosua', 'Puerto Plata Province', 'active', 1, 1)"""
+            )
+            c.execute(
+                """INSERT INTO businesses (
+                       id, owner_id, trading_name, slug, category_id, primary_location_id,
+                       description_en, description_es, status, created_at
+                   )
+                   VALUES
+                   ('biz_adm_1', 'usr_adm_1', 'First Pending', 'first-pending', 'cat_adm', 'loc_adm', 'En', 'Es', 'pending', '2026-01-01 09:00:00'),
+                   ('biz_adm_2', 'usr_adm_2', 'Second Approved', 'second-approved', 'cat_adm', 'loc_adm', 'En', 'Es', 'approved', '2026-02-01 09:00:00'),
+                   ('biz_adm_3', 'usr_adm_1', 'Third Pending', 'third-pending', 'cat_adm', 'loc_adm', 'En', 'Es', 'pending', '2026-03-01 09:00:00')"""
+            )
+            c.commit()
+
+        all_apps = self.service.get_admin_applications()
+        self.assertEqual(all_apps, domain_get_admin_applications(self.service.get_connection))
+        self.assertEqual([a["id"] for a in all_apps], ["biz_adm_3", "biz_adm_2", "biz_adm_1"])
+        self.assertEqual(self.service.get_admin_applications(""), all_apps)
+
+        pending = self.service.get_admin_applications(status="pending")
+        self.assertEqual(pending, domain_get_admin_applications(self.service.get_connection, status="pending"))
+        self.assertEqual([a["id"] for a in pending], ["biz_adm_3", "biz_adm_1"])
+        self.assertEqual(pending[0]["owner_name"], "Alice Owner")
+        self.assertEqual(pending[0]["owner_email"], "adm1@example.com")
+        self.assertEqual(pending[0]["category_name"], "Dining & Food")
+        self.assertEqual(pending[0]["location_name"], "Sosua")
+
+        approved = self.service.get_admin_applications(status="approved")
+        self.assertEqual([a["id"] for a in approved], ["biz_adm_2"])
+        self.assertEqual(approved[0]["owner_name"], "Bob Owner")
+
+        self.assertEqual(self.service.get_admin_applications(status="suspended"), [])
 
 
 if __name__ == "__main__":

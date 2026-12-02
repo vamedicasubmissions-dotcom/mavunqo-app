@@ -166,22 +166,9 @@ class MavunqoService:
     # Administrator Actions
     # -------------------------------------------------------------
     def get_admin_applications(self, status: str = None):
-        with self.get_connection() as conn:
-            sql = """
-                SELECT b.*, u.full_name AS owner_name, u.email AS owner_email,
-                       c.name_en AS category_name, l.name AS location_name
-                FROM businesses b
-                JOIN users u ON b.owner_id = u.id
-                JOIN categories c ON b.category_id = c.id
-                JOIN locations l ON b.primary_location_id = l.id
-            """
-            params = []
-            if status:
-                sql += " WHERE b.status = ?"
-                params.append(status)
-            sql += " ORDER BY b.created_at DESC"
-            rows = conn.execute(sql, params).fetchall()
-            return [dict(r) for r in rows]
+        from .domains.merchants import get_admin_applications as domain_get_admin_applications
+
+        return domain_get_admin_applications(self.get_connection, status=status)
 
     def approve_business(self, admin_user_id: str, business_id: str):
         with self.get_connection() as conn:
