@@ -515,16 +515,9 @@ class MavunqoService:
         if not self.verify_business_ownership(user_id, business_id):
             raise PermissionError("Access denied.")
 
-        with self.get_connection() as conn:
-            rows = conn.execute(
-                """SELECT mi.*, mc.name_en AS category_name
-                   FROM menu_items mi
-                   LEFT JOIN menu_categories mc ON mi.category_id = mc.id
-                   WHERE mi.business_id = ?
-                   ORDER BY mi.sort_order ASC, mi.name_en ASC""",
-                (business_id,)
-            ).fetchall()
-            return [dict(r) for r in rows]
+        from .domains.ordering import get_merchant_catalog_items as domain_get_merchant_catalog_items
+
+        return domain_get_merchant_catalog_items(self.get_connection, business_id)
 
     def add_merchant_catalog_item(self, user_id: str, business_id: str, item_data: dict):
         if not self.verify_business_ownership(user_id, business_id):

@@ -112,3 +112,20 @@ def get_merchant_orders(connection_factory, business_id: str, status_filter: str
         return orders
     finally:
         conn.close()
+
+
+def get_merchant_catalog_items(connection_factory, business_id: str) -> list[dict]:
+    """Return merchant menu items with optional category_name for an authorized business."""
+    conn = connection_factory()
+    try:
+        rows = conn.execute(
+            """SELECT mi.*, mc.name_en AS category_name
+               FROM menu_items mi
+               LEFT JOIN menu_categories mc ON mi.category_id = mc.id
+               WHERE mi.business_id = ?
+               ORDER BY mi.sort_order ASC, mi.name_en ASC""",
+            (business_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()

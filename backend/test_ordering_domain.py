@@ -3,7 +3,11 @@ import tempfile
 import unittest
 
 from backend.db import init_db
-from backend.domains.ordering import get_merchant_orders, get_restaurant_menu
+from backend.domains.ordering import (
+    get_merchant_catalog_items,
+    get_merchant_orders,
+    get_restaurant_menu,
+)
 from backend.seed import seed_database
 from backend.service import MavunqoService
 
@@ -208,6 +212,72 @@ class TestOrderingDomainMerchantOrders(unittest.TestCase):
 
         pending = self.service.get_merchant_orders("owner_m1", "biz_mo_1", status_filter="pending")
         self.assertEqual([o["id"] for o in pending], ["ord_m1_old"])
+
+
+class TestOrderingDomainMerchantCatalog(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._tmpdir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        cls.test_db = os.path.join(cls._tmpdir.name, "test_ordering_merchant_catalog.db")
+        conn = init_db(cls.test_db)
+        conn.close()
+        seed_database(cls.test_db)
+        cls.service = MavunqoService(cls.test_db)
+
+        with cls.service.get_connection() as c:
+            c.execute(
+                """INSERT INTO users (id, full_name, email, password_hash, role)
+                   VALUES ('cat_owner_1', 'Catalog Owner 1', 'co1@example.com', 'hash', 'owner'),
+                          ('cat_owner_2', 'Catalog Owner 2', 'co2@example.com', 'hash', 'owner')"""
+            )
+            c.execute(
+                """INSERT INTO businesses (
+                       id, owner_id, category_id, primary_location_id, slug, trading_name, legal_name,
+                       description_en, description_es, status, requests_enabled, has_physical_location, serves_entire_area
+                   ) VALUES
+                       ('biz_mc_1', 'cat_owner_1', 'cat_dining', 'loc_sosua', 'mc-bistro-1',
+                        'MC Bistro 1', 'MC Bistro 1 SRL', 'Desc', 'Desc', 'approved', 1, 1, 1),
+                       ('biz_mc_2', 'cat_owner_2', 'cat_dining', 'loc_sosua', 'mc-bistro-2',
+                        'MC Bistro 2', 'MC Bistro 2 SRL', 'Desc', 'Desc', 'approved', 1, 1, 1),
+                       ('biz_mc_empty', 'cat_owner_1', 'cat_dining', 'loc_sosua', 'mc-bistro-empty',
+                        'MC Empty', 'MC Empty SRL', 'Desc', 'Desc', 'approved', 1, 1, 1)"""
+            )
+            c.execute(
+                """INSERT INTO menu_categories (id, business_id, name_en, name_es, sort_order)
+                   VALUES ('mc_cat_1', 'biz_mc_1', 'Entrees', 'Platos', 1)"""
+            )
+            c.execute(
+                """INSERT INTO menu_items (
+                       id, business_id, category_id, name_en, name_es, price, sort_order, is_available
+                   ) VALUES
+                       ('mc_item_z', 'biz_mc_1', 'mc_cat_1', 'Zesty Wings', 'Alitas', 350.0, 1, 1),
+                       ('mc_item_a', 'biz_mc_1', 'mc_cat_1', 'Avocado Salad', 'Ensalada', 250.0, 1, 1),
+                       ('mc_item_uncat', 'biz_mc_1', NULL, 'Chef Special', 'Especial', 450.0, 2, 1),
+                       ('mc_item_other', 'biz_mc_2', NULL, 'Other Biz Dish', 'Otro', 200.0, 1, 1)"""
+            )
+            c.commit()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmpdir.cleanup()
+
+    def test_denied_access_for_non_owner(self):
+        with self.assertRaises(PermissionError) as ctx:
+            self.service.get_merchant_catalog_items("cat_owner_2", "biz_mc_1")
+        self.assertEqual(str(ctx.exception), "Access denied.")
+
+    def test_merchant_isolation_sorting_left_join_uncategorized_and_empty(self):
+        items = self.service.get_merchant_catalog_items("cat_owner_1", "biz_mc_1")
+        direct = get_merchant_catalog_items(self.service.get_connection, "biz_mc_1")
+        self.assertEqual(items, direct)
+        self.assertEqual([i["id"] for i in items], ["mc_item_a", "mc_item_z", "mc_item_uncat"])
+        self.assertEqual(items[0]["category_name"], "Entrees")
+        self.assertEqual(items[1]["category_name"], "Entrees")
+        self.assertIsNone(items[2]["category_id"])
+        self.assertIsNone(items[2]["category_name"])
+
+        empty_items = self.service.get_merchant_catalog_items("cat_owner_1", "biz_mc_empty")
+        self.assertEqual(empty_items, [])
 
 
 if __name__ == "__main__":
