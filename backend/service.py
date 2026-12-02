@@ -95,13 +95,8 @@ class MavunqoService:
             biz["service_areas"] = [dict(sar) for sar in sa_rows]
 
             # Parse hours if present
-            if biz.get("hours_json"):
-                try:
-                    biz["hours"] = json.loads(biz["hours_json"])
-                except Exception:
-                    biz["hours"] = {}
-            else:
-                biz["hours"] = {}
+            from .domains.business_hours import parse_storefront_hours
+            biz["hours"] = parse_storefront_hours(biz.get("hours_json"))
 
             # Don't leak private/audit fields publicly if unauthenticated
             if require_approved:

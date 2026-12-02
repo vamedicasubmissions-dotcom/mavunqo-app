@@ -5,6 +5,7 @@ caller flow, AI concierge logic, and public method contracts.
 """
 
 import json
+from typing import Any, Optional
 
 HOURS_KEY_LABELS = {
     "monday_saturday": {"en": "Monday – Saturday", "es": "Lunes – Sábado", "fr": "Lundi – Samedi"},
@@ -36,3 +37,13 @@ def format_business_hours(hours_json_raw: str, lang: str = "en") -> str:
             val = "Cerrado" if lang == "es" else ("Fermé" if lang == "fr" else "Closed")
         parts.append(f"{label}: {val}")
     return "; ".join(parts)
+
+
+def parse_storefront_hours(hours_json_raw: Optional[str]) -> Any:
+    """Parse storefront hours JSON, preserving decoded values or `{}` on empty/malformed."""
+    if hours_json_raw:
+        try:
+            return json.loads(hours_json_raw)
+        except Exception:
+            return {}
+    return {}
