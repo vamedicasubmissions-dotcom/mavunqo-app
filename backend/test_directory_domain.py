@@ -4,6 +4,7 @@ import unittest
 
 from backend.db import init_db
 from backend.domains.directory import (
+    fetch_search_results,
     get_categories,
     get_locations,
     normalize_search_filters,
@@ -100,6 +101,66 @@ class TestDirectoryMetadataReads(unittest.TestCase):
         self.assertEqual(resolve_location_alias("loc_custom_123"), "loc_custom_123")
         self.assertEqual(resolve_location_alias("Santiago"), "Santiago")
         self.assertEqual(resolve_location_alias(""), "")
+
+    def test_search_result_assembly_shape_service_limit_areas_empty_and_approval(self):
+        with self.service.get_connection() as c:
+            c.execute(
+                """INSERT INTO users (id, email, password_hash, full_name, role)
+                   VALUES ('usr_owner', 'owner@example.com', 'hash', 'Owner User', 'owner')"""
+            )
+            c.execute(
+                """INSERT INTO categories (id, slug, name_en, name_es, icon, sort_order)
+                   VALUES ('cat_food', 'food', 'Food', 'Comida', 'utensils', 1)"""
+            )
+            c.execute(
+                """INSERT INTO locations (id, name, region, status, is_launch_market, sort_order)
+                   VALUES ('loc_sosua', 'Sosua', 'Puerto Plata Province', 'active', 1, 1),
+                          ('loc_cabarete', 'Cabarete', 'Puerto Plata Province', 'active', 1, 2)"""
+            )
+            c.execute(
+                """INSERT INTO businesses (id, owner_id, trading_name, slug, category_id, primary_location_id, description_en, description_es, status)
+                   VALUES ('biz_approved', 'usr_owner', 'Approved Bistro', 'approved-bistro', 'cat_food', 'loc_sosua', 'Approved desc', 'Desc aprobada', 'approved'),
+                          ('biz_pending', 'usr_owner', 'Pending Bistro', 'pending-bistro', 'cat_food', 'loc_sosua', 'Pending desc', 'Desc pendiente', 'pending')"""
+            )
+            c.execute(
+                """INSERT INTO services (id, business_id, name_en, name_es, price, currency, display_price, sort_order)
+                   VALUES ('svc_5', 'biz_approved', 'Fifth', 'Quinto', 500, 'DOP', 'RD$500', 50),
+                          ('svc_2', 'biz_approved', 'Second', 'Segundo', 200, 'DOP', 'RD$200', 20),
+                          ('svc_4', 'biz_approved', 'Fourth', 'Cuarto', 400, 'DOP', 'RD$400', 40),
+                          ('svc_1', 'biz_approved', 'First', 'Primero', 100, 'DOP', 'RD$100', 10),
+                          ('svc_3', 'biz_approved', 'Third', 'Tercero', 300, 'DOP', 'RD$300', 30)"""
+            )
+            c.execute(
+                """INSERT INTO business_service_areas (business_id, location_id)
+                   VALUES ('biz_approved', 'loc_sosua'),
+                          ('biz_approved', 'loc_cabarete')"""
+            )
+            c.commit()
+
+        results = self.service.search_businesses()
+        self.assertEqual([r["id"] for r in results], ["biz_approved"])
+        row = results[0]
+        self.assertEqual(row["trading_name"], "Approved Bistro")
+        self.assertEqual(row["category_slug"], "food")
+        self.assertEqual(row["location_name"], "Sosua")
+        self.assertEqual(
+            [s["name_en"] for s in row["services_summary"]],
+            ["First", "Second", "Third", "Fourth"],
+        )
+        self.assertEqual(
+            set(row["services_summary"][0].keys()),
+            {"name_en", "name_es", "price", "currency", "display_price"},
+        )
+        self.assertEqual(set(row["service_areas"]), {"Sosua", "Cabarete"})
+
+        # Direct helper empty results
+        empty = fetch_search_results(
+            self.service.get_connection,
+            "SELECT b.id FROM businesses b WHERE b.status = 'approved' AND b.id = ?",
+            ["does_not_exist"],
+        )
+        self.assertEqual(empty, [])
+        self.assertEqual(self.service.search_businesses(q="nomatchxyz"), [])
 
 
 if __name__ == "__main__":

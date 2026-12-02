@@ -48,7 +48,11 @@ class MavunqoService:
     # Public Directory & Search
     # -------------------------------------------------------------
     def search_businesses(self, q: str = "", category_id: str = "", location_id: str = "", lang: str = "en"):
-        from .domains.directory import normalize_search_filters, resolve_location_alias
+        from .domains.directory import (
+            fetch_search_results,
+            normalize_search_filters,
+            resolve_location_alias,
+        )
 
         q, category_id, location_id = normalize_search_filters(q, category_id, location_id)
 
@@ -102,27 +106,7 @@ class MavunqoService:
 
         sql += " ORDER BY b.trading_name ASC"
 
-        with self.get_connection() as conn:
-            rows = conn.execute(sql, params).fetchall()
-            results = []
-            for r in rows:
-                item = dict(r)
-                # fetch services summary for search card
-                s_rows = conn.execute(
-                    "SELECT name_en, name_es, price, currency, display_price FROM services WHERE business_id = ? ORDER BY sort_order ASC LIMIT 4",
-                    (item["id"],)
-                ).fetchall()
-                item["services_summary"] = [dict(sr) for sr in s_rows]
-
-                # fetch service areas
-                sa_rows = conn.execute(
-                    """SELECT l.name FROM business_service_areas bsa
-                       JOIN locations l ON bsa.location_id = l.id
-                       WHERE bsa.business_id = ?""",
-                    (item["id"],)
-                ).fetchall()
-                item["service_areas"] = [sar["name"] for sar in sa_rows]
-                results.append(item)
+        results = fetch_search_results(self.get_connection, sql, params)
 
         with self.get_connection() as conn:
             # Record search event in privacy-conscious aggregate log
