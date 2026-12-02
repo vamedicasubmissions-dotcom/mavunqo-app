@@ -1125,26 +1125,9 @@ class MavunqoService:
     # Multi-Vertical: City Lights Hospitality & Stays Service
     # -------------------------------------------------------------
     def get_lodging_units(self, business_id_or_slug: str):
-        with self.get_connection() as conn:
-            biz = conn.execute(
-                "SELECT id, trading_name, slug FROM businesses WHERE id = ? OR slug = ?",
-                (business_id_or_slug, business_id_or_slug)
-            ).fetchone()
-            if not biz:
-                raise ValueError("Business not found.")
+        from .domains.lodging import get_lodging_units as domain_get_lodging_units
 
-            units = conn.execute(
-                """SELECT * FROM lodging_units
-                   WHERE business_id = ? AND is_available = 1
-                   ORDER BY sort_order ASC""",
-                (biz["id"],)
-            ).fetchall()
-
-            return {
-                "business_id": biz["id"],
-                "business_name": biz["trading_name"],
-                "units": [dict(u) for u in units]
-            }
+        return domain_get_lodging_units(self.get_connection, business_id_or_slug)
 
     def book_lodging_unit(self, business_id: str, unit_id: str, guest_data: dict,
                           check_in: str, check_out: str, guest_count: int = 1):
