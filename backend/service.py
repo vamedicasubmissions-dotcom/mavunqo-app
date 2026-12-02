@@ -3419,20 +3419,13 @@ class MavunqoService:
         return {"success": True, "lead_id": lid}
 
     def log_outreach_call(self, user_id: str, lead_id: str, status: str, notes: str = "", next_followup_at: str = None):
-        valid_statuses = (
-            "new",
-            "called",
-            "no_answer",
-            "interested",
-            "in_person",
-            "callback",
-            "signed_up",
-            "not_interested",
+        from .domains.outreach import normalize_outreach_call_input
+
+        status, clean_notes, clean_followup = normalize_outreach_call_input(
+            status=status,
+            notes=notes,
+            next_followup_at=next_followup_at,
         )
-        if status not in valid_statuses:
-            raise ValueError("Invalid outreach status.")
-        clean_notes = (notes or "").strip()
-        clean_followup = (next_followup_at or "").strip() or None
         with self.get_connection() as conn:
             u = conn.execute("SELECT role FROM users WHERE id = ?", (user_id,)).fetchone()
             if not u or u["role"] not in ("admin", "manager", "staff"):
