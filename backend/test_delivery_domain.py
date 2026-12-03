@@ -8,6 +8,7 @@ from backend.domains.delivery import (
     format_driver_active_job,
     format_driver_active_jobs,
     get_dispatcher_queue as domain_get_dispatcher_queue,
+    get_driver_earnings as domain_get_driver_earnings,
 )
 from backend.seed import seed_database
 from backend.service import MavunqoService
@@ -402,6 +403,87 @@ class TestDriverActiveJobFormatting(unittest.TestCase):
         self.assertEqual(job["stops"][1]["lat"], 19.77)
         self.assertEqual(job["stops"][1]["amount_due"], "600.0 DOP")
         self.assertEqual(format_driver_active_jobs([]), [])
+
+
+class TestDriverEarningsReads(unittest.TestCase):
+    def setUp(self):
+        self.tmp_dir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.db_path = os.path.join(self.tmp_dir.name, "test_driver_earnings.db")
+        conn = init_db(self.db_path)
+        conn.close()
+        self.service = MavunqoService(self.db_path)
+
+    def tearDown(self):
+        self.tmp_dir.cleanup()
+
+    def test_driver_earnings_filter_join_ordering_and_empty(self):
+        self.assertEqual(self.service.get_driver_earnings(), [])
+        self.assertEqual(domain_get_driver_earnings(self.service.get_connection), [])
+
+        c = self.service.get_connection()
+        try:
+            c.execute(
+                """INSERT INTO users (id, email, password_hash, full_name, role)
+                   VALUES ('usr_de', 'de@example.com', 'hash', 'DE Owner', 'owner')"""
+            )
+            c.execute(
+                """INSERT INTO categories (id, slug, name_en, name_es, icon, sort_order)
+                   VALUES ('cat_de', 'food', 'Food', 'Comida', 'utensils', 1)"""
+            )
+            c.execute(
+                """INSERT INTO locations (id, name, region, status, is_launch_market, sort_order)
+                   VALUES ('loc_de', 'Sosua', 'Puerto Plata Province', 'active', 1, 1)"""
+            )
+            c.execute(
+                """INSERT INTO businesses (
+                       id, owner_id, trading_name, slug, category_id, primary_location_id,
+                       description_en, description_es, address, status
+                   )
+                   VALUES (
+                       'biz_de', 'usr_de', 'DE Bistro', 'de-bistro', 'cat_de', 'loc_de',
+                       'En', 'Es', 'Calle Alejo 3', 'approved'
+                   )"""
+            )
+            c.execute(
+                """INSERT INTO drivers (id, full_name, phone, location_id, status)
+                   VALUES ('drv_de1', 'Carlos Moto', '809-111-0001', 'loc_de', 'online'),
+                          ('drv_de2', 'Elena Moto', '809-111-0002', 'loc_de', 'online')"""
+            )
+            c.execute(
+                """INSERT INTO orders (
+                       id, order_number, business_id, customer_name, customer_phone,
+                       fulfillment_type, status, subtotal, total, status_token, status_token_expires_at
+                   )
+                   VALUES
+                   ('ord_de1', 'ORD-DE1', 'biz_de', 'Cust A', '809-000-0011', 'delivery', 'completed', 300, 400, 'tok_de1', '2026-12-31 00:00:00'),
+                   ('ord_de2', 'ORD-DE2', 'biz_de', 'Cust B', '809-000-0012', 'delivery', 'completed', 500, 600, 'tok_de2', '2026-12-31 00:00:00')"""
+            )
+            c.execute(
+                """INSERT INTO driver_earnings (
+                       id, order_id, driver_id, distance_km, base_pay, total_earned, status, created_at
+                   )
+                   VALUES
+                   ('earn_1', 'ord_de1', 'drv_de1', 2.5, 100.0, 100.0, 'pending', '2026-01-01 10:00:00'),
+                   ('earn_2', 'ord_de2', 'drv_de2', 4.0, 125.0, 125.0, 'paid', '2026-01-02 10:00:00')"""
+            )
+            c.commit()
+        finally:
+            c.close()
+
+        all_rows = self.service.get_driver_earnings()
+        self.assertEqual(all_rows, domain_get_driver_earnings(self.service.get_connection))
+        self.assertEqual([r["id"] for r in all_rows], ["earn_2", "earn_1"])
+        self.assertEqual(all_rows[0]["driver_name"], "Elena Moto")
+        self.assertEqual(all_rows[0]["order_number"], "ORD-DE2")
+
+        pending_rows = self.service.get_driver_earnings(status="pending")
+        self.assertEqual([r["id"] for r in pending_rows], ["earn_1"])
+        self.assertEqual(pending_rows[0]["driver_name"], "Carlos Moto")
+
+        paid_rows = self.service.get_driver_earnings(status="paid")
+        self.assertEqual([r["id"] for r in paid_rows], ["earn_2"])
+
+        self.assertEqual(self.service.get_driver_earnings(status="nonexistent"), [])
 
 
 if __name__ == "__main__":

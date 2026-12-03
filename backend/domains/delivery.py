@@ -102,3 +102,20 @@ def format_driver_active_job(row) -> dict:
 def format_driver_active_jobs(rows) -> list[dict]:
     """Format all active driver job rows preserving query row order."""
     return [format_driver_active_job(r) for r in rows]
+
+
+def get_driver_earnings(connection_factory, status: Optional[str] = None) -> list[dict]:
+    """Return driver earnings records ordered newest-first, optionally filtered by status."""
+    conn = connection_factory()
+    try:
+        sql = """SELECT e.*, d.full_name AS driver_name, o.order_number
+                 FROM driver_earnings e JOIN drivers d ON e.driver_id = d.id
+                 JOIN orders o ON e.order_id = o.id"""
+        params = []
+        if status:
+            sql += " WHERE e.status = ?"
+            params.append(status)
+        sql += " ORDER BY e.created_at DESC"
+        return [dict(row) for row in conn.execute(sql, params).fetchall()]
+    finally:
+        conn.close()

@@ -2361,16 +2361,9 @@ class MavunqoService:
         return {"success": True, "order_id": order_id, "delivery_review_status": status}
 
     def get_driver_earnings(self, status: str = None):
-        with self.get_connection() as conn:
-            sql = """SELECT e.*, d.full_name AS driver_name, o.order_number
-                     FROM driver_earnings e JOIN drivers d ON e.driver_id = d.id
-                     JOIN orders o ON e.order_id = o.id"""
-            params = []
-            if status:
-                sql += " WHERE e.status = ?"
-                params.append(status)
-            sql += " ORDER BY e.created_at DESC"
-            return [dict(row) for row in conn.execute(sql, params).fetchall()]
+        from .domains.delivery import get_driver_earnings as domain_get_driver_earnings
+
+        return domain_get_driver_earnings(self.get_connection, status=status)
 
     def adjust_driver_waiting_pay(self, order_id: str, dispatcher_id: str, waiting_minutes: int, notes: str = None):
         minutes = max(0, int(waiting_minutes or 0))
