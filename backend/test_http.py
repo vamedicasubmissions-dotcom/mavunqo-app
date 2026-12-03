@@ -193,5 +193,49 @@ class TestHttpEndpoints(unittest.TestCase):
         self.assertEqual(order_status["customer_name"], "Carlos Gomez")
         self.assertEqual(order_status["status"], "pending")
 
+    def test_dispatcher_queue_http_excludes_driver_credentials_and_preserves_auth(self):
+        # Unauthenticated and non-dispatcher roles remain forbidden (403)
+        status, _ = invoke_handler("GET", "/api/dispatcher/queue")
+        self.assertEqual(status, 403)
+
+        owner_token = generate_token("user_owner", "owner@mavunqo.com", "owner")
+        status, _ = invoke_handler(
+            "GET",
+            "/api/dispatcher/queue",
+            headers={"Authorization": f"Bearer {owner_token}"},
+        )
+        self.assertEqual(status, 403)
+
+        # Authorized dispatcher/admin receives operational driver fields without pin_code
+        admin_token = generate_token("user_admin", "admin@mavunqo.com", "admin")
+        status, body = invoke_handler(
+            "GET",
+            "/api/dispatcher/queue",
+            headers={"Authorization": f"Bearer {admin_token}"},
+        )
+        self.assertEqual(status, 200)
+        payload = json.loads(body.decode("utf-8"))
+        self.assertIn("orders", payload)
+        self.assertIn("drivers", payload)
+        self.assertTrue(len(payload["drivers"]) >= 1)
+
+        expected_driver_fields = {
+            "id",
+            "full_name",
+            "phone",
+            "vehicle_type",
+            "status",
+            "max_concurrent_orders",
+            "location_id",
+            "created_at",
+            "updated_at",
+        }
+        for drv in payload["drivers"]:
+            self.assertEqual(set(drv.keys()), expected_driver_fields)
+            self.assertNotIn("pin_code", drv)
+            self.assertNotIn("pin", drv)
+            self.assertNotIn("password", drv)
+            self.assertNotIn("password_hash", drv)
+
 if __name__ == "__main__":
     unittest.main()

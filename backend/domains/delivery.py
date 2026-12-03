@@ -44,7 +44,14 @@ def get_dispatcher_queue(connection_factory) -> dict:
             ORDER BY o.created_at ASC
             """
         ).fetchall()
-        drivers = conn.execute("SELECT * FROM drivers ORDER BY full_name ASC").fetchall()
+        drivers = conn.execute(
+            """
+            SELECT id, full_name, phone, vehicle_type, status,
+                   max_concurrent_orders, location_id, created_at, updated_at
+            FROM drivers
+            ORDER BY full_name ASC
+            """
+        ).fetchall()
         return {"orders": [dict(o) for o in orders], "drivers": [dict(d) for d in drivers]}
     finally:
         conn.close()

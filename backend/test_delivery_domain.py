@@ -164,9 +164,9 @@ class TestDispatcherQueueReads(unittest.TestCase):
                    )"""
             )
             c.execute(
-                """INSERT INTO drivers (id, full_name, phone, location_id, status)
-                   VALUES ('drv_z', 'Zorro Driver', '809-111-2222', 'loc_dq', 'online'),
-                          ('drv_a', 'Ana Driver', '809-333-4444', 'loc_dq', 'on_delivery')"""
+                """INSERT INTO drivers (id, full_name, phone, location_id, status, pin_code)
+                   VALUES ('drv_z', 'Zorro Driver', '809-111-2222', 'loc_dq', 'online', '9876'),
+                          ('drv_a', 'Ana Driver', '809-333-4444', 'loc_dq', 'on_delivery', '4321')"""
             )
             c.execute(
                 """INSERT INTO orders (
@@ -205,6 +205,24 @@ class TestDispatcherQueueReads(unittest.TestCase):
         self.assertEqual(assigned["driver_id"], "drv_a")
         self.assertEqual(assigned["dispatch_status"], "dispatched")
         self.assertEqual(assigned["driver_name"], "Ana Driver")
+
+        expected_driver_fields = {
+            "id",
+            "full_name",
+            "phone",
+            "vehicle_type",
+            "status",
+            "max_concurrent_orders",
+            "location_id",
+            "created_at",
+            "updated_at",
+        }
+        for drv in queue["drivers"]:
+            self.assertEqual(set(drv.keys()), expected_driver_fields)
+            self.assertNotIn("pin_code", drv)
+            self.assertNotIn("pin", drv)
+            self.assertNotIn("password", drv)
+            self.assertNotIn("password_hash", drv)
 
 
 if __name__ == "__main__":
