@@ -5,6 +5,8 @@ import unittest
 from backend.db import init_db
 from backend.domains.delivery import (
     evaluate_delivery_availability,
+    format_driver_active_job,
+    format_driver_active_jobs,
     get_dispatcher_queue as domain_get_dispatcher_queue,
 )
 from backend.seed import seed_database
@@ -223,6 +225,183 @@ class TestDispatcherQueueReads(unittest.TestCase):
             self.assertNotIn("pin", drv)
             self.assertNotIn("password", drv)
             self.assertNotIn("password_hash", drv)
+
+
+class TestDriverActiveJobFormatting(unittest.TestCase):
+    def setUp(self):
+        self.tmp_dir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.db_path = os.path.join(self.tmp_dir.name, "test_driver_jobs.db")
+        conn = init_db(self.db_path)
+        conn.close()
+        self.service = MavunqoService(self.db_path)
+
+    def tearDown(self):
+        self.tmp_dir.cleanup()
+
+    def test_synthetic_masking_fallbacks_stop_order_and_amount_display(self):
+        formatted = format_driver_active_job(
+            {
+                "order_id": "ord_x",
+                "order_number": "ORD-X",
+                "customer_name": "Maria Rodriguez",
+                "customer_phone": "809-555-9999",
+                "total": 850.0,
+                "currency": "DOP",
+                "payment_method": "cash",
+                "driver_tip": 50.0,
+                "cash_due": 900.0,
+                "order_status": "in_kitchen",
+                "dispatch_status": "dispatched",
+                "business_name": "Cabarete Grill",
+                "pickup_pin_lat": None,
+                "pickup_pin_lng": None,
+                "pickup_pin_note": None,
+                "business_address": "Main St",
+                "delivery_address": "Secret Street 42",
+                "destination_lat": None,
+                "destination_lng": None,
+                "destination_entrance_note": None,
+            }
+        )
+
+        self.assertEqual(formatted["customer_display_name"], "Maria R.")
+        self.assertEqual(formatted["customer_name"], "Maria R.")
+        self.assertEqual(formatted["customer_phone"], "Protected (Mavunqo Dispatch)")
+        self.assertEqual(
+            formatted["delivery_address"],
+            "Use Google Maps pin (contact via Mavunqo Dispatch)",
+        )
+        self.assertEqual(
+            formatted["entrance_note"],
+            "Use Google Maps pin (contact via Mavunqo Dispatch)",
+        )
+
+        self.assertEqual([s["stop_type"] for s in formatted["stops"]], ["pickup", "dropoff"])
+        pickup, dropoff = formatted["stops"]
+        self.assertEqual(pickup["title"], "1. Collect from Cabarete Grill")
+        self.assertEqual(pickup["lat"], 19.755)
+        self.assertEqual(pickup["lng"], -70.515)
+        self.assertEqual(pickup["entrance_note"], "Storefront entrance")
+        self.assertEqual(
+            pickup["directions_url"],
+            "https://www.google.com/maps/dir/?api=1&destination=19.755,-70.515",
+        )
+
+        self.assertEqual(dropoff["title"], "2. Deliver to Maria R.")
+        self.assertEqual(dropoff["lat"], 19.758)
+        self.assertEqual(dropoff["lng"], -70.510)
+        self.assertEqual(
+            dropoff["entrance_note"],
+            "Use Google Maps pin (contact via Mavunqo Dispatch)",
+        )
+        self.assertEqual(dropoff["amount_due"], "900.0 DOP")
+        self.assertEqual(
+            dropoff["directions_url"],
+            "https://www.google.com/maps/dir/?api=1&destination=19.758,-70.51",
+        )
+
+        single_name = format_driver_active_job(
+            {
+                "customer_name": "Carlos",
+                "business_name": "Bistro",
+                "pickup_pin_lat": 19.8,
+                "pickup_pin_lng": -70.4,
+                "pickup_pin_note": "Back alley",
+                "destination_lat": 19.9,
+                "destination_lng": -70.3,
+                "destination_entrance_note": "Blue gate",
+                "cash_due": 0,
+                "total": 450.0,
+                "currency": "USD",
+            }
+        )
+        self.assertEqual(single_name["customer_display_name"], "Carlos")
+        self.assertEqual(single_name["stops"][0]["entrance_note"], "Back alley")
+        self.assertEqual(single_name["stops"][1]["entrance_note"], "Blue gate")
+        self.assertEqual(single_name["stops"][1]["amount_due"], "450.0 USD")
+
+        blank_name = format_driver_active_job(
+            {
+                "customer_name": None,
+                "business_name": "Bistro",
+                "cash_due": None,
+                "total": 100.0,
+                "currency": "DOP",
+            }
+        )
+        self.assertEqual(blank_name["customer_display_name"], "Customer")
+        self.assertEqual(blank_name["stops"][1]["amount_due"], "100.0 DOP")
+
+    def test_service_get_driver_active_jobs_compatibility(self):
+        self.assertEqual(self.service.get_driver_active_jobs("drv_missing"), [])
+
+        c = self.service.get_connection()
+        try:
+            c.execute(
+                """INSERT INTO users (id, email, password_hash, full_name, role)
+                   VALUES ('usr_dj', 'dj@example.com', 'hash', 'DJ Owner', 'owner')"""
+            )
+            c.execute(
+                """INSERT INTO categories (id, slug, name_en, name_es, icon, sort_order)
+                   VALUES ('cat_dj', 'food', 'Food', 'Comida', 'utensils', 1)"""
+            )
+            c.execute(
+                """INSERT INTO locations (id, name, region, status, is_launch_market, sort_order)
+                   VALUES ('loc_dj', 'Sosua', 'Puerto Plata Province', 'active', 1, 1)"""
+            )
+            c.execute(
+                """INSERT INTO businesses (
+                       id, owner_id, trading_name, slug, category_id, primary_location_id,
+                       description_en, description_es, address, pickup_pin_lat, pickup_pin_lng, pickup_pin_note, status
+                   )
+                   VALUES (
+                       'biz_dj', 'usr_dj', 'DJ Bistro', 'dj-bistro', 'cat_dj', 'loc_dj',
+                       'En', 'Es', 'Calle Alejo 2', 19.76, -70.52, 'Kitchen window', 'approved'
+                   )"""
+            )
+            c.execute(
+                """INSERT INTO drivers (id, full_name, phone, location_id, status, pin_code)
+                   VALUES ('drv_dj', 'Luis Driver', '809-777-8888', 'loc_dj', 'on_delivery', '2468')"""
+            )
+            c.execute(
+                """INSERT INTO orders (
+                       id, order_number, business_id, customer_name, customer_phone,
+                       fulfillment_type, status, subtotal, total, currency, cash_due,
+                       delivery_address, delivery_pin_lat, delivery_pin_lng,
+                       status_token, status_token_expires_at
+                   )
+                   VALUES (
+                       'ord_dj', 'ORD-DJ', 'biz_dj', 'Ana Lopez', '809-123-4567',
+                       'delivery', 'ready', 500, 600, 'DOP', 600,
+                       'Private Villa 9', 19.77, -70.50,
+                       'tok_dj', '2026-12-31 00:00:00'
+                   )"""
+            )
+            c.execute(
+                """INSERT INTO delivery_dispatches (id, order_id, driver_id, status, dispatched_at)
+                   VALUES ('disp_dj', 'ord_dj', 'drv_dj', 'dispatched', '2026-01-01 12:00:00')"""
+            )
+            c.commit()
+        finally:
+            c.close()
+
+        jobs = self.service.get_driver_active_jobs("drv_dj")
+        self.assertEqual(len(jobs), 1)
+        job = jobs[0]
+        self.assertEqual(job["order_id"], "ord_dj")
+        self.assertEqual(job["customer_display_name"], "Ana L.")
+        self.assertEqual(job["customer_name"], "Ana L.")
+        self.assertEqual(job["customer_phone"], "Protected (Mavunqo Dispatch)")
+        self.assertEqual(
+            job["delivery_address"],
+            "Use Google Maps pin (contact via Mavunqo Dispatch)",
+        )
+        self.assertEqual([s["stop_type"] for s in job["stops"]], ["pickup", "dropoff"])
+        self.assertEqual(job["stops"][0]["lat"], 19.76)
+        self.assertEqual(job["stops"][0]["entrance_note"], "Kitchen window")
+        self.assertEqual(job["stops"][1]["lat"], 19.77)
+        self.assertEqual(job["stops"][1]["amount_due"], "600.0 DOP")
+        self.assertEqual(format_driver_active_jobs([]), [])
 
 
 if __name__ == "__main__":
