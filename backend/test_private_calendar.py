@@ -1,5 +1,6 @@
 """Isolated tests for the reusable private business calendar module."""
 
+import gc
 import os
 import tempfile
 import unittest
@@ -30,6 +31,7 @@ class TestPrivateBusinessCalendar(unittest.TestCase):
         self.service = MavunqoService(self.db_path)
 
     def tearDown(self):
+        gc.collect()
         self.temp_dir.cleanup()
 
     def _factory(self):
@@ -222,6 +224,13 @@ class TestPrivateBusinessCalendar(unittest.TestCase):
             title="Private operator note",
         )
 
+        with self.assertRaisesRegex(PermissionError, "access denied"):
+            set_calendar_enabled(
+                self._factory,
+                user_id=CLARA_OWNER,
+                business_id=TOURS_ID,
+                enabled=False,
+            )
         with self.assertRaisesRegex(PermissionError, "access denied"):
             list_private_calendar(
                 self._factory,
