@@ -19,6 +19,11 @@
       </a>
 
       <div class="nav-actions">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button class="lang-btn" data-lang="en" type="button">EN</button>
+          <button class="lang-btn" data-lang="es" type="button">ES</button>
+          <button class="lang-btn" data-lang="fr" type="button">FR</button>
+        </div>
         <a href="/" class="btn btn-primary btn-sm" data-i18n="nav_home">Explore</a>
       </div>
     </div>
@@ -30,40 +35,40 @@
       <!-- Segmented Tab Bar: Guest Shopper vs Registered Merchant Login -->
       <div style="display: flex; background: #f1f5f9; padding: 4px; border-radius: 10px; margin-bottom: 1.5rem;">
         <button id="tabShopperBtn" onclick="switchLoginTab('shopper');" type="button" style="flex: 1; padding: 0.65rem 0.5rem; border: none; border-radius: 8px; font-weight: 800; font-size: 0.88rem; cursor: pointer; background: #ffffff; color: var(--teal-primary); box-shadow: 0 2px 5px rgba(0,0,0,0.06); transition: all 0.2s;">
-          🛍️ Guest & Shopper
+          <span data-i18n="guest_tab">🛍️ Guest &amp; Shopper</span>
         </button>
         <button id="tabOwnerBtn" onclick="switchLoginTab('owner');" type="button" style="flex: 1; padding: 0.65rem 0.5rem; border: none; border-radius: 8px; font-weight: 700; font-size: 0.88rem; cursor: pointer; background: transparent; color: #64748b; transition: all 0.2s;">
-          🏢 Business / Sales Staff / Admin
+          <span data-i18n="staff_tab">🏢 Business / Sales Staff / Admin</span>
         </button>
       </div>
 
       <!-- SECTION A: SHOPPER / GUEST ACCESS -->
       <div id="shopperSection">
         <div style="text-align: center; margin-bottom: 1.25rem;">
-          <h2 style="font-size: 1.45rem; font-weight: 850; margin-bottom: 0.35rem; color: var(--text-primary);">Shop All Businesses</h2>
-          <p style="color: var(--text-secondary); font-size: 0.88rem; line-height: 1.4;">
+          <h2 data-i18n="shop_all_title" style="font-size: 1.45rem; font-weight: 850; margin-bottom: 0.35rem; color: var(--text-primary);">Shop All Businesses</h2>
+          <p data-i18n="shop_all_desc" style="color: var(--text-secondary); font-size: 0.88rem; line-height: 1.4;">
             Order Clothing, Food, Drinks & Groceries with fast motorcycle delivery or in-store pickup across Sosúa.
           </p>
         </div>
 
         <!-- 1-Click Guest Pass (Zero Password Needed) -->
         <div style="background: rgba(17, 107, 98, 0.07); border: 1.5px solid rgba(17, 107, 98, 0.25); border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem; text-align: center;">
-          <div style="font-weight: 850; font-size: 1rem; color: var(--teal-primary); margin-bottom: 0.3rem;">⚡ Instant Guest Shopping</div>
-          <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 0.85rem;">
+          <div data-i18n="instant_guest_title" style="font-weight: 850; font-size: 1rem; color: var(--teal-primary); margin-bottom: 0.3rem;">⚡ Instant Guest Shopping</div>
+          <p data-i18n="instant_guest_desc" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 0.85rem;">
             No password or registration required! Browse boutiques, menus, and colmados immediately with cash-on-delivery tracking.
           </p>
-          <a href="/" class="btn btn-primary" style="width: 100%; padding: 0.75rem; font-weight: 850; display: block; font-size: 0.95rem;">
+          <a href="/" class="btn btn-primary" data-i18n="continue_guest" style="width: 100%; padding: 0.75rem; font-weight: 850; display: block; font-size: 0.95rem;">
             🚀 Continue as Guest Shopper
           </a>
         </div>
 
         <div style="text-align: center; margin-bottom: 1rem; position: relative;">
           <hr style="border: none; border-top: 1px solid var(--border); margin: 0;">
-          <span style="position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: #ffffff; padding: 0 10px; font-size: 0.75rem; color: #94a3b8; font-weight: 700;">OR SIGN IN WITH DEMO SHOPPER</span>
+          <span data-i18n="demo_signin_divider" style="position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: #ffffff; padding: 0 10px; font-size: 0.75rem; color: #94a3b8; font-weight: 700; width: max-content; max-width: 90%;">OR SIGN IN WITH DEMO SHOPPER</span>
         </div>
 
         <button type="button" onclick="quickFillShopper();" class="btn btn-outline" style="width: 100%; font-weight: 800; padding: 0.65rem; display: flex; align-items: center; justify-content: center; gap: 8px;">
-          <span>👤 Use Demo Shopper (Elena Rodriguez)</span>
+          <span data-i18n="demo_shopper">👤 Use Demo Shopper (Elena Rodriguez)</span>
         </button>
       </div>
 
@@ -123,13 +128,14 @@
         </div>
       </div>
       <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); text-align: center;">
-        <a href="/frontend/driver.html" class="btn btn-outline btn-sm" style="width: 100%; font-weight: 750; display: block;">
+        <a href="/frontend/driver.html" class="btn btn-outline btn-sm" data-i18n="driver_portal" style="width: 100%; font-weight: 750; display: block;">
           🛵 Courier Driver Portal (PIN Login)
         </a>
       </div>
     </div>
   </main>
 
+  <script src="/frontend/i18n.js"></script>
   <script>
     function switchLoginTab(tab) {
       const shopperSec = document.getElementById("shopperSection");

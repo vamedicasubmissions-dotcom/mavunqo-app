@@ -400,7 +400,7 @@
     <div class="uber-search-card carib-search-wrap">
       <form id="searchForm" onsubmit="event.preventDefault(); openCategoryView(document.getElementById('categorySelect').value);">
         <div class="carib-search-row">
-          <input type="text" id="searchInput" placeholder="Search tours, massages, hotels, or services..." oninput="debounceSearch();">
+          <input type="text" id="searchInput" data-i18n="search_input_placeholder" placeholder="Search tours, massages, hotels, or services..." oninput="debounceSearch();">
           <button type="submit" class="carib-search-btn" aria-label="Search">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
           </button>
@@ -425,63 +425,63 @@
     <!-- Dominican Heritage Hero Photo Banner (Fortaleza San Felipe / Costa Ámbar) -->
     <div class="carib-hero-banner" onclick="selectChip('cat_tours', null);">
       <span class="carib-hero-tag">COSTA ÁMBAR · EST. 1502</span>
-      <div style="font-weight: 900; font-size: 1.05rem; line-height: 1.2;">Fortaleza San Felipe &amp; North Coast Tours</div>
+      <div data-i18n="north_coast_tours" style="font-weight: 900; font-size: 1.05rem; line-height: 1.2;">Fortaleza San Felipe &amp; North Coast Tours</div>
       <div style="font-size: 0.78rem; opacity: 0.92; margin-top: 0.15rem;">Puerto Plata · Sosúa · Cabarete</div>
     </div>
 
     <!-- 2x2 Photo-Backed Dominican Heritage & People Cards -->
     <div class="carib-feature-grid">
       <div class="carib-feature-card photo-card" style="background-image: url('/frontend/uploads/heritage/people_catamaran.jpg');" onclick="selectChip('cat_tours', null);">
-        <div style="font-weight: 850; font-size: 0.92rem; line-height: 1.2;">Tours &amp; Charcos</div>
-        <div style="font-size: 0.72rem; opacity: 0.9;">Catamaran · 27 Waterfalls</div>
+        <div data-i18n="tours_charcos" style="font-weight: 850; font-size: 0.92rem; line-height: 1.2;">Tours &amp; Waterfalls</div>
+        <div data-i18n="catamaran_waterfalls" style="font-size: 0.72rem; opacity: 0.9;">Catamaran · 27 Waterfalls</div>
       </div>
       <div class="carib-feature-card photo-card" style="background-image: url('/frontend/uploads/heritage/people_bachata.jpg');" onclick="selectChip('cat_events', null);">
-        <div style="font-weight: 850; font-size: 0.92rem; line-height: 1.2;">Bachata &amp; Culture</div>
-        <div style="font-size: 0.72rem; opacity: 0.9;">Dance Classes · Live Music</div>
+        <div data-i18n="bachata_culture" style="font-weight: 850; font-size: 0.92rem; line-height: 1.2;">Bachata &amp; Culture</div>
+        <div data-i18n="dance_music" style="font-size: 0.72rem; opacity: 0.9;">Dance Classes · Live Music</div>
       </div>
       <div class="carib-feature-card photo-card" style="background-image: url('/frontend/uploads/wellness/clara_light_spa_cover.jpg');" onclick="selectChip('cat_wellness_massage', null);">
-        <div style="font-weight: 850; font-size: 0.92rem; line-height: 1.2;">Spa &amp; Bienestar</div>
-        <div style="font-size: 0.72rem; opacity: 0.9;">In-Villa Massage &amp; Care</div>
+        <div data-i18n="spa_wellness" style="font-weight: 850; font-size: 0.92rem; line-height: 1.2;">Spa &amp; Wellness</div>
+        <div data-i18n="villa_massage" style="font-size: 0.72rem; opacity: 0.9;">In-Villa Massage &amp; Care</div>
       </div>
       <div class="carib-feature-card photo-card" style="background-image: url('/frontend/uploads/heritage/people_comida_veranda.jpg');" onclick="selectChip('cat_dining', null);">
-        <div style="font-weight: 850; font-size: 0.92rem; line-height: 1.2;">Sabor Criollo</div>
-        <div style="font-size: 0.72rem; opacity: 0.9;">Local Dining &amp; Greca Coffee</div>
+        <div data-i18n="local_flavor" style="font-weight: 850; font-size: 0.92rem; line-height: 1.2;">Dominican Flavors</div>
+        <div data-i18n="dining_coffee" style="font-size: 0.72rem; opacity: 0.9;">Local Dining &amp; Greca Coffee</div>
       </div>
     </div>
 
     <!-- Dominican Culture & Heritage Strip -->
     <div class="carib-heritage-wrap">
       <div class="carib-heritage-head">
-        <span style="font-weight: 850; font-size: 0.92rem; color: #0f172a;">Dominican Heritage &amp; Culture</span>
-        <button type="button" onclick="openCategoryView('');" style="background:none;border:none;color:#0d9488;font-weight:750;font-size:0.78rem;cursor:pointer;">See all →</button>
+        <span data-i18n="heritage_title" style="font-weight: 850; font-size: 0.92rem; color: #0f172a;">Dominican Heritage &amp; Culture</span>
+        <button type="button" data-i18n="see_all" onclick="openCategoryView('');" style="background:none;border:none;color:#0d9488;font-weight:750;font-size:0.78rem;cursor:pointer;">See all →</button>
       </div>
       <div class="carib-heritage-strip">
         <div class="carib-heritage-tile" onclick="selectChip('cat_events', null);">
           <div class="carib-heritage-img" style="background-image: url('/frontend/uploads/heritage/people_bachata.jpg');"></div>
           <div class="carib-heritage-body">
-            <div style="font-weight:800;font-size:0.8rem;color:#0f172a;">Bachata &amp; Merengue</div>
-            <div style="font-size:0.7rem;color:#64748b;">Cabarete Beach Classes</div>
+            <div data-i18n="bachata_merengue" style="font-weight:800;font-size:0.8rem;color:#0f172a;">Bachata &amp; Merengue</div>
+            <div data-i18n="beach_classes" style="font-size:0.7rem;color:#64748b;">Cabarete Beach Classes</div>
           </div>
         </div>
         <div class="carib-heritage-tile" onclick="document.getElementById('locationSelect').value='loc_puerto_plata'; selectChip('cat_tours', null);">
           <div class="carib-heritage-img" style="background-image: url('/frontend/uploads/heritage/fortaleza_puerto_plata.jpg');"></div>
           <div class="carib-heritage-body">
             <div style="font-weight:800;font-size:0.8rem;color:#0f172a;">Fortaleza 1577</div>
-            <div style="font-size:0.7rem;color:#64748b;">Puerto Plata Heritage</div>
+            <div data-i18n="puerto_plata_heritage" style="font-size:0.7rem;color:#64748b;">Puerto Plata Heritage</div>
           </div>
         </div>
         <div class="carib-heritage-tile" onclick="selectChip('cat_tourism', null);">
           <div class="carib-heritage-img" style="background-image: url('/frontend/uploads/heritage/colonial_villa_stays.jpg');"></div>
           <div class="carib-heritage-body">
-            <div style="font-weight:800;font-size:0.8rem;color:#0f172a;">Colonial Stays</div>
-            <div style="font-size:0.7rem;color:#64748b;">Victorian &amp; Beach Villas</div>
+            <div data-i18n="colonial_stays" style="font-weight:800;font-size:0.8rem;color:#0f172a;">Colonial Stays</div>
+            <div data-i18n="victorian_villas" style="font-size:0.7rem;color:#64748b;">Victorian &amp; Beach Villas</div>
           </div>
         </div>
         <div class="carib-heritage-tile" onclick="selectChip('cat_legal', null);">
           <div class="carib-heritage-img" style="background-image: url('/frontend/uploads/heritage/people_comida_veranda.jpg');"></div>
           <div class="carib-heritage-body">
-            <div style="font-weight:800;font-size:0.8rem;color:#0f172a;">Legal &amp; Expat Life</div>
-            <div style="font-size:0.7rem;color:#64748b;">Verified DR Counsel</div>
+            <div data-i18n="legal_expat" style="font-weight:800;font-size:0.8rem;color:#0f172a;">Legal &amp; Expat Life</div>
+            <div data-i18n="verified_counsel" style="font-size:0.7rem;color:#64748b;">Verified DR Counsel</div>
           </div>
         </div>
       </div>
@@ -492,12 +492,12 @@
   <main id="resultsSection" class="container" style="display: none; padding-top: 1.25rem;">
     <div class="listings-header-bar" style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
       <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
-        <button type="button" class="btn btn-outline btn-sm" onclick="goHomeHub();" style="font-weight: 750;">← Home</button>
-        <h2 id="categoryPageTitle" class="section-title" style="margin: 0;">Available Services</h2>
+        <button type="button" class="btn btn-outline btn-sm" data-i18n="home_button" onclick="goHomeHub();" style="font-weight: 750;">← Home</button>
+        <h2 id="categoryPageTitle" class="section-title" data-i18n="available_services" style="margin: 0;">Available Services</h2>
       </div>
       <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
         <select id="resultsCityFilter" class="uber-input" style="padding: 0.35rem 0.75rem; font-size: 0.85rem; min-height: 36px;" onchange="document.getElementById('locationSelect').value=this.value; handleSearch();">
-          <option value="">All Cities</option>
+          <option value="" data-i18n="all_cities">All Cities</option>
           <option value="loc_puerto_plata">Puerto Plata</option>
           <option value="loc_sosua">Sosúa</option>
           <option value="loc_cabarete">Cabarete</option>
@@ -513,7 +513,7 @@
 
     <!-- Empty State -->
     <div id="emptyState" class="state-box" style="display: none;">
-      <h3>No businesses found</h3>
+      <h3 data-i18n="no_results_title">No businesses found</h3>
       <p data-i18n="no_results_desc">Try adjusting your search terms, changing the location, or browsing all categories.</p>
     </div>
   </main>
@@ -536,6 +536,40 @@
     let categoriesList = [];
     let locationsList = [];
     let activeCategory = "";
+    const categoryNamesFr = {
+      cat_tours: "Excursions et Activités", cat_wellness_massage: "Massage et Bien-être",
+      cat_tourism: "Hôtels et Hébergements", cat_legal: "Droit et Avocats",
+      cat_health: "Santé et Bien-être", cat_beauty: "Beauté et Soins Personnels",
+      cat_fashion: "Vêtements et Accessoires", cat_grocery: "Épiceries et Colmados",
+      cat_transport: "Transports et Locations", cat_auto: "Réparation et Services Automobiles",
+      cat_home: "Services pour la Maison et l'Immobilier", cat_events: "Événements et Traiteur",
+      cat_dining: "Restaurants et Restauration", cat_veterinary: "Soins Vétérinaires et Animaliers",
+      cat_prof: "Services Professionnels"
+    };
+    const businessDescriptionsFr = {
+      "clara-light-spa": "Massothérapeute et esthéticienne certifiée quatre fois par INFOTEP, proposant spa mobile à domicile ou en villa, soins du visage, manucure et massage thérapeutique à Puerto Plata, Montellano et Sosúa.",
+      "nelfa-lopez-terapia": "Massothérapeute et physiothérapeute certifiée par INFOTEP, spécialisée en massage thérapeutique mobile, récupération sportive et rééducation physique à Puerto Plata, Montellano et Sosúa.",
+      "make-it-happen-tours": "Visites urbaines et aventures à Puerto Plata, Sosúa et Cabarete : 27 cascades, VTT et buggy, équitation, bateau festif, Paradise Island, pêche en haute mer, plongée avec tuba et locations. Prise en charge par l'opérateur incluse."
+    };
+    const serviceNamesFr = {
+      "Hair Removal (Arms, Legs, Underarms)": "Épilation (bras, jambes, aisselles)",
+      "Express / Targeted Massage (30 min)": "Massage express / ciblé (30 min)",
+      "Relaxation / Swedish Massage (60 min)": "Massage relaxant / suédois (60 min)",
+      "Relaxation / Swedish Massage (90 min)": "Massage relaxant / suédois (90 min)",
+      "Relaxing / Swedish Massage (60 min)": "Massage relaxant / suédois (60 min)",
+      "Relaxing / Swedish Massage (90 min)": "Massage relaxant / suédois (90 min)",
+      "Deep Tissue / Descontracturante (60 min)": "Massage des tissus profonds / décontracturant (60 min)",
+      "Puerto Plata City Tour ($60 USD)": "Visite de Puerto Plata (60 $ US)",
+      "27 Waterfalls Damajagua ($80 USD)": "27 cascades de Damajagua (80 $ US)",
+      "Deep Sea Fishing ($120 USD)": "Pêche en haute mer (120 $ US)",
+      "Horse Riding ($80 USD)": "Équitation (80 $ US)"
+    };
+
+    function localizedCategory(item) {
+      if (currentLang === "es") return item.name_es || item.name_en;
+      if (currentLang === "fr") return categoryNamesFr[item.id] || item.name_en;
+      return item.name_en;
+    }
 
     async function loadMetadata() {
       try {
@@ -607,7 +641,7 @@
           titleEl.textContent = i18n[currentLang].all_categories || "All Categories";
         } else {
           const found = categoriesList.find(c => c.id === catId);
-          titleEl.textContent = found ? (currentLang === "es" ? found.name_es : found.name_en) : "Available Services";
+          titleEl.textContent = found ? localizedCategory(found) : i18n[currentLang].available_services;
         }
       }
       handleSearch();
@@ -666,7 +700,7 @@
 
       sorted.forEach(c => {
         const st = styles[c.id] || { icon: svgIcon('<circle cx="12" cy="12" r="7"/>'), bg: "#F1F5F9" };
-        const label = currentLang === "es" ? c.name_es : c.name_en;
+        const label = localizedCategory(c);
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = `carib-circle-btn ${activeCategory === c.id ? 'active' : ''}`;
@@ -761,7 +795,7 @@
       if (!items || items.length === 0) {
         grid.style.display = "none";
         empty.style.display = "block";
-        countBadge.textContent = "0 businesses";
+        countBadge.textContent = `0 ${i18n[currentLang].business_count}`;
         return;
       }
 
@@ -774,8 +808,9 @@
           : `${items.length} ${items.length === 1 ? 'business' : 'businesses'} in North Coast`);
 
       items.forEach(b => {
-        const catName = currentLang === "es" ? b.category_name_es : b.category_name_en;
-        const desc = currentLang === "es" ? b.description_es : b.description_en;
+        const categoryItem = categoriesList.find(c => c.id === b.category_id);
+        const catName = categoryItem ? localizedCategory(categoryItem) : (currentLang === "es" ? b.category_name_es : b.category_name_en);
+        const desc = currentLang === "es" ? b.description_es : (currentLang === "fr" ? (businessDescriptionsFr[b.slug] || b.description_en) : b.description_en);
         const fallbackPhotos = {
           "tours-activities": "/frontend/uploads/heritage/people_catamaran.jpg",
           "hospitality-tourism": "/frontend/uploads/heritage/colonial_villa_stays.jpg",
@@ -787,23 +822,17 @@
           "professional-services": "/frontend/uploads/heritage/fortaleza_puerto_plata.jpg"
         };
         const coverPhoto = b.cover_image_url || b.logo_url || fallbackPhotos[b.category_slug] || "/frontend/uploads/heritage/cayo_arena_waterfalls.jpg";
-        const ctaLabel = b.category_slug === 'clothing-fashion' ? '🛍️ Shop Boutique'
-          : (b.category_slug === 'dining-food' ? '🍽️ Order Food'
-          : (b.category_slug === 'groceries-colmados' ? '🛒 Order Groceries'
-          : (b.category_slug === 'hospitality-tourism' ? '🏨 Reserve Stay'
-          : (b.category_slug === 'tours-activities' ? '🌴 Book Tour'
-          : (b.category_slug === 'massage-wellness' ? '💆 Book Massage'
-          : (b.category_slug === 'legal-lawyers' ? '⚖️ Book Consultation'
-          : '⚡ View & Book'))))));
+        const ctaLabel = b.category_slug === 'tours-activities' ? i18n[currentLang].book_tour
+          : (b.category_slug === 'massage-wellness' ? i18n[currentLang].book_massage : i18n[currentLang].book_now);
 
         let servicesHtml = "";
         if (b.services_summary && b.services_summary.length > 0) {
           servicesHtml = `
             <div class="uber-services-mini">
-              <div class="uber-services-mini-header">${currentLang === "fr" ? "Services Populaires" : (currentLang === "es" ? "Servicios Populares" : "Popular Services")}</div>
+              <div class="uber-services-mini-header">${i18n[currentLang].popular_services}</div>
               ${b.services_summary.map(s => `
                 <div class="uber-service-row">
-                  <span>${currentLang === "es" ? s.name_es : s.name_en}</span>
+                  <span>${currentLang === "es" ? s.name_es : (currentLang === "fr" ? (serviceNamesFr[s.name_en] || s.name_en) : s.name_en)}</span>
                   <span class="uber-service-price">${s.display_price && s.price ? `${s.currency} $${s.price}` : ''}</span>
                 </div>
               `).join("")}
@@ -835,7 +864,7 @@
 
             <div class="uber-card-actions" style="margin-top: 0.75rem;">
               <a href="/b/${b.slug}" class="btn btn-primary btn-sm" style="flex: 1; text-align: center; font-weight: 800; padding: 0.7rem 1rem; border-radius: 12px; background: linear-gradient(135deg, #149689, #0d9488); border: none;">
-                ${ctaLabel} →
+                ${ctaLabel}
               </a>
             </div>
           </div>
